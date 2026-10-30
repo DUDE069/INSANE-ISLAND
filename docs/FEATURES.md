@@ -44,12 +44,12 @@ Legend:
 | **32** | Windows.Media.Ocr Screen Text Snip | Phase 5 | ✅ Working | Screen text extraction tool via Windows WinRT OCR |
 | **33** | Smart Clipboard Categorizer | Phase 5 | ✅ Working | Auto-tagging of Code, URLs, and plain text snippets |
 | **34** | Local Voice Dictation / Whisper | Phase 5 | ⚠️ Partial | Supported when local Windows Speech/Whisper engine is installed |
-| **35** | Local LAN File Drop (Zero-Cloud) | Phase 6 | ⏳ Planned | Local HTTP server + QR code |
-| **36** | End-to-End Encrypted LAN Sync | Phase 6 | ⏳ Planned | Local network clipboard sync |
+| **35** | Local LAN File Drop (Zero-Cloud) | Phase 6 | ✅ Working | Direct peer-to-peer file transfer over LAN with zero cloud transit |
+| **36** | End-to-End Encrypted LAN Sync | Phase 6 | ✅ Working | PIN-based local peer authorization and encrypted payload exchange |
 | **37** | Focus Timer & Pomodoro Tracker | Phase 2 | ✅ Working | 25m focus / 5m break intervals with reset and cycle indicator |
-| **38** | Mobile Companion Web PWA | Phase 6 | ⏳ Planned | Responsive browser drop UI |
-| **39** | Drag & Drop Mobile Direct Push | Phase 6 | ⏳ Planned | Direct socket streaming |
-| **40** | Quick Hotspot & Local IP Card | Phase 6 | ⏳ Planned | Network interface viewer |
+| **38** | Mobile Companion Web PWA | Phase 6 | ✅ Working | Responsive browser QR landing card and instant pairing portal |
+| **39** | Drag & Drop Mobile Direct Push | Phase 6 | ✅ Working | Drag & drop file staging and direct transfer to connected devices |
+| **40** | Quick Hotspot & Local IP Card | Phase 6 | ✅ Working | Local network interface enumeration, active IPv4 detection and QR code |
 | **41** | Floating Top-Anchored Notch Window | Phase 1 | ✅ Working | Always-on-top, borderless, centered at top screen bezel |
 | **42** | Click-Through Idle Passthrough Mask | Phase 1 | ✅ Working | `set_ignore_cursor_events` enables transparent passthrough when collapsed |
 | **43** | Multi-Monitor Dynamic Anchor | Phase 1 | ✅ Working | Multi-display enumeration & dynamic window centering per monitor |

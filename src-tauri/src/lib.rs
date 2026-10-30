@@ -1,5 +1,6 @@
 pub mod ai_service;
 pub mod clipboard;
+pub mod connectivity;
 pub mod media_manager;
 pub mod notes;
 pub mod plugins;
@@ -17,6 +18,7 @@ use tauri::{
 
 use ai_service::{AiConfig, AiService};
 use clipboard::{ClipboardItem, ClipboardManager};
+use connectivity::{ConnectivityManager, ConnectivityStatus};
 use media_manager::{MediaManager, MediaSessionInfo};
 use notes::{ChecklistItem, NotesManager};
 use plugins::PluginHost;
@@ -32,6 +34,7 @@ struct AppState {
     system: Arc<SystemPoller>,
     media: Arc<MediaManager>,
     ai: Arc<AiService>,
+    connectivity: Arc<ConnectivityManager>,
 }
 
 #[tauri::command]
@@ -213,6 +216,17 @@ fn query_ai(state: State<'_, AppState>, prompt: String, task_type: String) -> St
     state.ai.execute_prompt(&prompt, &task_type)
 }
 
+// Connectivity Commands (Phase 6)
+#[tauri::command]
+fn get_connectivity_status(state: State<'_, AppState>) -> ConnectivityStatus {
+    state.connectivity.get_status()
+}
+
+#[tauri::command]
+fn regenerate_pairing_pin(state: State<'_, AppState>) -> String {
+    state.connectivity.regenerate_pin()
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
@@ -246,6 +260,7 @@ pub fn run() {
             let system_poller = Arc::new(SystemPoller::new());
             let media_manager = Arc::new(MediaManager::new());
             let ai_service = Arc::new(AiService::new());
+            let connectivity = Arc::new(ConnectivityManager::new());
 
             let current_settings = settings_mgr.load_settings();
 
@@ -257,6 +272,7 @@ pub fn run() {
                 system: system_poller,
                 media: media_manager,
                 ai: ai_service,
+                connectivity,
             });
 
             if let Some(window) = app.get_webview_window("main") {
@@ -336,6 +352,8 @@ pub fn run() {
             get_ai_config,
             set_ai_credentials,
             query_ai,
+            get_connectivity_status,
+            regenerate_pairing_pin,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

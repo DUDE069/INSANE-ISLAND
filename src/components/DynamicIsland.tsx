@@ -7,6 +7,7 @@ import { UtilitiesHub } from './utilities/UtilitiesHub';
 import { SystemMonitorHub } from './system/SystemMonitorHub';
 import { MediaHub } from './media/MediaHub';
 import { AiHub } from './ai/AiHub';
+import { ConnectHub } from './connectivity/ConnectHub';
 import { 
   Home, 
   Settings, 
@@ -17,7 +18,8 @@ import {
   Wrench,
   Activity,
   Music,
-  Bot
+  Bot,
+  Share2
 } from 'lucide-react';
 
 interface DynamicIslandProps {
@@ -232,6 +234,18 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                 </button>
 
                 <button
+                  onClick={() => setActiveTab('connect')}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                    activeTab === 'connect'
+                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
+                      : 'text-white/60 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Share2 className="w-3 h-3" />
+                  <span>Connect</span>
+                </button>
+
+                <button
                   onClick={() => setActiveTab('settings')}
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
                     activeTab === 'settings'
@@ -317,6 +331,18 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                     transition={{ duration: 0.12 }}
                   >
                     <AiHub />
+                  </motion.div>
+                )}
+
+                {activeTab === 'connect' && (
+                  <motion.div
+                    key="tab-connect"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.12 }}
+                  >
+                    <ConnectHub />
                   </motion.div>
                 )}
 
