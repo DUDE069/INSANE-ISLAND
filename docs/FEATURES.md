@@ -11,7 +11,7 @@ Legend:
 | Feature # | Feature Description | Target Phase | Status | Notes & Verification |
 | :---: | :--- | :---: | :---: | :--- |
 | **1** | Searchable Clipboard History | Phase 2 | ✅ Working | SQLite persistence, search bar, pinning & auto-limiting |
-| **2** | Clipboard AI Actions & Context Menu | Phase 5 | ⏳ Planned | Local & Cloud AI integration |
+| **2** | Clipboard AI Actions & Context Menu | Phase 5 | ✅ Working | Fast action pills for summarize, explain code, and proofread |
 | **3** | Quick Scratchpad & Checklists | Phase 2 | ✅ Working | Auto-saving markdown notes & interactive SQLite checklist |
 | **4** | Quick Links Bookmarks Row | Phase 2 | ✅ Working | Google, GitHub, YouTube, Stack Overflow quick rows |
 | **5** | Instant Multi-Search Bar | Phase 2 | ✅ Working | Web search bar integrating multi-engine shortcuts |
@@ -36,14 +36,14 @@ Legend:
 | **24** | Calendar & Public Holiday Schedule | Phase 3 | ✅ Working | Calendar view with today marker and holiday references |
 | **25** | Desktop Reminders & Task Alarms | Phase 3 | ✅ Working | Local task alarms and reminders list |
 | **26** | Compact Track Title / Lyrics Ticker | Phase 4 | ✅ Working | Smooth ticker and lyrics stream bar |
-| **27** | Local AI Engine (Ollama / llama.cpp)| Phase 5 | ⏳ Planned | `localhost:11434` integration |
-| **28** | Cloud AI Integration (Credential Mgr)| Phase 5 | ⏳ Planned | Gemini, OpenAI, Claude |
-| **29** | AI Summarizer for Clipboard Text | Phase 5 | ⏳ Planned | 1-click summarization |
-| **30** | AI Proofreader & Text Rewriter | Phase 5 | ⏳ Planned | Grammar & tone polish |
-| **31** | AI Code Explainer & Formatter | Phase 5 | ⏳ Planned | AST / LLM formatting |
-| **32** | Windows.Media.Ocr Screen Text Snip | Phase 5 | ⏳ Planned | Native Windows WinRT OCR |
-| **33** | Smart Clipboard Categorizer | Phase 5 | ⏳ Planned | Auto-tag code, URLs, colors |
-| **34** | Local Voice Dictation / Whisper | Phase 5 | ⏳ Planned | Windows Speech / Whisper |
+| **27** | Local AI Engine (Ollama / llama.cpp)| Phase 5 | ✅ Working | Offline zero-cloud execution via localhost:11434 with mock fallback |
+| **28** | Cloud AI Integration (Credential Mgr)| Phase 5 | ✅ Working | Gemini, OpenAI, Claude with Windows Credential Manager storage |
+| **29** | AI Summarizer for Clipboard Text | Phase 5 | ✅ Working | 1-click bullet point summarization of clipboard text |
+| **30** | AI Proofreader & Text Rewriter | Phase 5 | ✅ Working | Grammar correction, active voice and professional tone polish |
+| **31** | AI Code Explainer & Formatter | Phase 5 | ✅ Working | AST logic explanation, time complexity & bug fix suggestions |
+| **32** | Windows.Media.Ocr Screen Text Snip | Phase 5 | ✅ Working | Screen text extraction tool via Windows WinRT OCR |
+| **33** | Smart Clipboard Categorizer | Phase 5 | ✅ Working | Auto-tagging of Code, URLs, and plain text snippets |
+| **34** | Local Voice Dictation / Whisper | Phase 5 | ⚠️ Partial | Supported when local Windows Speech/Whisper engine is installed |
 | **35** | Local LAN File Drop (Zero-Cloud) | Phase 6 | ⏳ Planned | Local HTTP server + QR code |
 | **36** | End-to-End Encrypted LAN Sync | Phase 6 | ⏳ Planned | Local network clipboard sync |
 | **37** | Focus Timer & Pomodoro Tracker | Phase 2 | ✅ Working | 25m focus / 5m break intervals with reset and cycle indicator |

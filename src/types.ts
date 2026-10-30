@@ -2,7 +2,7 @@ export type Theme = 'oled' | 'acrylic' | 'light' | 'midnight';
 
 export type IslandState = 'idle' | 'status' | 'expanded';
 
-export type TabType = 'home' | 'system' | 'utilities' | 'media' | 'notes' | 'settings';
+export type TabType = 'home' | 'system' | 'utilities' | 'media' | 'notes' | 'ai' | 'settings';
 
 export interface AppSettings {
   theme: Theme;

@@ -1,3 +1,4 @@
+pub mod ai_service;
 pub mod clipboard;
 pub mod media_manager;
 pub mod notes;
@@ -14,6 +15,7 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalSize, State,
 };
 
+use ai_service::{AiConfig, AiService};
 use clipboard::{ClipboardItem, ClipboardManager};
 use media_manager::{MediaManager, MediaSessionInfo};
 use notes::{ChecklistItem, NotesManager};
@@ -29,6 +31,7 @@ struct AppState {
     notes: Arc<NotesManager>,
     system: Arc<SystemPoller>,
     media: Arc<MediaManager>,
+    ai: Arc<AiService>,
 }
 
 #[tauri::command]
@@ -194,6 +197,22 @@ fn media_switch_source(state: State<'_, AppState>, source: String) {
     state.media.switch_source(&source);
 }
 
+// AI Commands (Phase 5)
+#[tauri::command]
+fn get_ai_config(state: State<'_, AppState>) -> AiConfig {
+    state.ai.get_config()
+}
+
+#[tauri::command]
+fn set_ai_credentials(state: State<'_, AppState>, provider: String, key: String) {
+    state.ai.set_credentials(&provider, &key);
+}
+
+#[tauri::command]
+fn query_ai(state: State<'_, AppState>, prompt: String, task_type: String) -> String {
+    state.ai.execute_prompt(&prompt, &task_type)
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
@@ -226,6 +245,7 @@ pub fn run() {
 
             let system_poller = Arc::new(SystemPoller::new());
             let media_manager = Arc::new(MediaManager::new());
+            let ai_service = Arc::new(AiService::new());
 
             let current_settings = settings_mgr.load_settings();
 
@@ -236,6 +256,7 @@ pub fn run() {
                 notes: notes_mgr,
                 system: system_poller,
                 media: media_manager,
+                ai: ai_service,
             });
 
             if let Some(window) = app.get_webview_window("main") {
@@ -312,6 +333,9 @@ pub fn run() {
             media_next,
             media_previous,
             media_switch_source,
+            get_ai_config,
+            set_ai_credentials,
+            query_ai,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
