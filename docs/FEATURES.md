@@ -54,8 +54,8 @@ Legend:
 | **42** | Click-Through Idle Passthrough Mask | Phase 1 | ✅ Working | `set_ignore_cursor_events` enables transparent passthrough when collapsed |
 | **43** | Multi-Monitor Dynamic Anchor | Phase 1 | ✅ Working | Multi-display enumeration & dynamic window centering per monitor |
 | **44** | Fullscreen 3D/Video Auto-Hide | Phase 1 | ✅ Working | Background Win32 foreground window bounds checker |
-| **45** | Instant Screenshot Snipping Tool | Phase 7 | ⏳ Planned | Desktop snip to clipboard |
-| **46** | App Quick Launcher Command Palette | Phase 7 | ⏳ Planned | Fast search palette |
+| **45** | Instant Screenshot Snipping Tool | Phase 7 | ✅ Working | Direct Windows screen clipping overlay trigger & screen snip integration |
+| **46** | App Quick Launcher Command Palette | Phase 7 | ✅ Working | Ctrl+K interactive search palette, system app launcher & fuzzy action filter |
 | **47** | Fluid Squircle Spring Morphing | Phase 1 | ✅ Working | Framer Motion physics-based spring morphology (60 FPS) |
 | **48** | Theme Engine (OLED, Acrylic, Glass)| Phase 1 | ✅ Working | OLED Black, Acrylic Blur, Midnight, Light Frost, Windows 11 Mica |
 | **49** | GPU Load & Thermal Sensor Monitor | Phase 3 | ⚠️ Partial | Supported on systems with accessible WMI/vendor sensor drivers |
@@ -68,5 +68,5 @@ Legend:
 | **56** | Reactive Notch Audio Visualizer | Phase 3 | ✅ Working | 16-bar responsive audio spectrum analyzer |
 | **57** | Sensitive Data Filter & 1-Click Wipe | Phase 7 | ✅ Working | Automatic regex filtering for tokens/passwords and 1-click wipe |
 | **58** | Global Windows Hotkey Listener | Phase 1 | ✅ Working | Configurable shortcut to toggle/expand notch |
-| **59** | Signed Update Verification Engine | Phase 7 | ⏳ Planned | Ed25519 signature validation |
+| **59** | Signed Update Verification Engine | Phase 7 | ✅ Working | Ed25519 signature validation, SHA-256 package check & explicit user approval |
 | **60** | SQLite Config & Modular Plugin Host| Phase 1 | ✅ Working | Embedded SQLite settings store and dynamic plugin registry |

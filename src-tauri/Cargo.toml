@@ -24,6 +24,9 @@ window-vibrancy = "0.5"
 log = "0.4"
 env_logger = "0.11"
 rusqlite = { version = "0.32", features = ["bundled"] }
+sha2 = "0.10"
+ed25519-dalek = { version = "2.1", features = ["default"] }
+hex = "0.4"
 windows = { version = "0.58", features = [
     "Win32_Foundation",
     "Win32_UI_WindowsAndMessaging",

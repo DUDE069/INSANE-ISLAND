@@ -5,7 +5,9 @@ pub mod media_manager;
 pub mod notes;
 pub mod plugins;
 pub mod settings;
+pub mod system_actions;
 pub mod system_monitor;
+pub mod updater;
 pub mod window_manager;
 
 use std::sync::Arc;
@@ -23,7 +25,9 @@ use media_manager::{MediaManager, MediaSessionInfo};
 use notes::{ChecklistItem, NotesManager};
 use plugins::PluginHost;
 use settings::{AppSettings, SettingsManager};
+use system_actions::{LauncherItem, SystemActionsManager, WipeReport};
 use system_monitor::{SystemMetrics, SystemPoller};
+use updater::{InstallResult, UpdateCheckResult, UpdateManager, VerificationReport};
 use window_manager::{get_available_monitors, is_foreground_fullscreen, reposition_notch, MonitorInfo};
 
 struct AppState {
@@ -35,6 +39,7 @@ struct AppState {
     media: Arc<MediaManager>,
     ai: Arc<AiService>,
     connectivity: Arc<ConnectivityManager>,
+    updater: Arc<UpdateManager>,
 }
 
 #[tauri::command]
@@ -227,6 +232,58 @@ fn regenerate_pairing_pin(state: State<'_, AppState>) -> String {
     state.connectivity.regenerate_pin()
 }
 
+// Extras Commands (Phase 7: Features 45, 46, 57, 59)
+#[tauri::command]
+fn trigger_snipping_tool() -> Result<String, String> {
+    SystemActionsManager::trigger_snipping_tool()
+}
+
+#[tauri::command]
+fn launch_system_target(target: String) -> Result<String, String> {
+    SystemActionsManager::launch_system_target(&target)
+}
+
+#[tauri::command]
+fn get_launcher_items() -> Vec<LauncherItem> {
+    SystemActionsManager::get_launcher_index()
+}
+
+#[tauri::command]
+fn wipe_private_data(app: AppHandle) -> Result<WipeReport, String> {
+    let app_dir = app.path().app_data_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let clip_path = app_dir.join("clipboard.db");
+    let notes_path = app_dir.join("notes.db");
+    SystemActionsManager::wipe_all_private_data(
+        clip_path.to_str().unwrap_or("clipboard.db"),
+        notes_path.to_str().unwrap_or("notes.db"),
+    )
+}
+
+#[tauri::command]
+fn check_for_updates(state: State<'_, AppState>, allow_network: bool) -> UpdateCheckResult {
+    state.updater.check_for_updates(allow_network)
+}
+
+#[tauri::command]
+fn verify_update_payload(
+    state: State<'_, AppState>,
+    package_hex: String,
+    expected_sha256: String,
+    signature_hex: String,
+) -> VerificationReport {
+    let bytes = hex::decode(package_hex).unwrap_or_default();
+    state.updater.verify_package(&bytes, &expected_sha256, &signature_hex)
+}
+
+#[tauri::command]
+fn install_verified_update(
+    state: State<'_, AppState>,
+    user_approved: bool,
+    target_version: String,
+) -> Result<InstallResult, String> {
+    state.updater.stage_and_install(user_approved, &target_version)
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
@@ -261,6 +318,7 @@ pub fn run() {
             let media_manager = Arc::new(MediaManager::new());
             let ai_service = Arc::new(AiService::new());
             let connectivity = Arc::new(ConnectivityManager::new());
+            let update_manager = Arc::new(UpdateManager::new());
 
             let current_settings = settings_mgr.load_settings();
 
@@ -273,6 +331,7 @@ pub fn run() {
                 media: media_manager,
                 ai: ai_service,
                 connectivity,
+                updater: update_manager,
             });
 
             if let Some(window) = app.get_webview_window("main") {
@@ -354,6 +413,13 @@ pub fn run() {
             query_ai,
             get_connectivity_status,
             regenerate_pairing_pin,
+            trigger_snipping_tool,
+            launch_system_target,
+            get_launcher_items,
+            wipe_private_data,
+            check_for_updates,
+            verify_update_payload,
+            install_verified_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

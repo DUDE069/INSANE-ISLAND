@@ -12,6 +12,9 @@ All libraries utilized by REA are distributed under permissive open-source licen
 | **window-vibrancy** | Rust | `0.5.x` | MIT / Apache-2.0 | Windows 11 Mica material and Windows 10 Acrylic blur |
 | **rusqlite** | Rust | `0.32.x` | MIT | Embedded SQLite database for settings and clipboard |
 | **sysinfo** | Rust | `0.33.x` | MIT | Cross-platform hardware telemetry (CPU, RAM, Disks) |
+| **sha2** | Rust | `0.10.x` | MIT / Apache-2.0 | Cryptographic SHA-256 hashing for update verification |
+| **ed25519-dalek** | Rust | `2.x` | BSD-3-Clause / Apache-2.0 | High-speed Ed25519 digital signature verification |
+| **hex** | Rust | `0.4.x` | MIT / Apache-2.0 | Hexadecimal encoding/decoding utilities |
 | **serde** / **serde_json** | Rust | `1.x` | MIT / Apache-2.0 | High-performance serialization framework |
 | **react** / **react-dom** | Node / NPM | `19.x` | MIT | Component view hierarchy and reactive state |
 | **framer-motion** | Node / NPM | `12.x` | MIT | Physics-based spring animations & morphology |

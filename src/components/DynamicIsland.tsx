@@ -8,6 +8,7 @@ import { SystemMonitorHub } from './system/SystemMonitorHub';
 import { MediaHub } from './media/MediaHub';
 import { AiHub } from './ai/AiHub';
 import { ConnectHub } from './connectivity/ConnectHub';
+import { CommandPalette } from './launcher/CommandPalette';
 import { 
   Home, 
   Settings, 
@@ -19,7 +20,8 @@ import {
   Activity,
   Music,
   Bot,
-  Share2
+  Share2,
+  Search,
 } from 'lucide-react';
 
 interface DynamicIslandProps {
@@ -47,6 +49,20 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Global Ctrl+K listener to trigger Command Palette (Feature 46)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIslandState('expanded');
+        setActiveTab('launcher');
+        setIgnoreCursorEvents(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [setIgnoreCursorEvents]);
 
   // Handle Fullscreen auto-hide (Feature 44)
   if (settings.fullscreen_autohide && isFullscreen) {
@@ -174,6 +190,19 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
               {/* Navigation Pill Tabs */}
               <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
                 <button
+                  onClick={() => setActiveTab('launcher')}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                    activeTab === 'launcher'
+                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
+                      : 'text-white/60 hover:text-white hover:bg-white/5'
+                  }`}
+                  title="Command Palette (Ctrl+K)"
+                >
+                  <Search className="w-3 h-3 text-sky-400" />
+                  <span>Launch</span>
+                </button>
+
+                <button
                   onClick={() => setActiveTab('home')}
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
                     activeTab === 'home'
@@ -274,6 +303,22 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
             {/* Scrollable Center Content Area */}
             <div className="flex-1 overflow-y-auto my-2 pr-1">
               <AnimatePresence mode="wait">
+                {activeTab === 'launcher' && (
+                  <motion.div
+                    key="tab-launcher"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.12 }}
+                    className="h-full"
+                  >
+                    <CommandPalette
+                      onNavigateTab={(tab) => setActiveTab(tab)}
+                      onClose={() => setActiveTab('home')}
+                    />
+                  </motion.div>
+                )}
+
                 {activeTab === 'home' && (
                   <motion.div
                     key="tab-home"
@@ -368,7 +413,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-white/40 shrink-0">
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>Phase 1 Core Operational · 60 FPS Spring Animation</span>
+                <span>REA Notch Production Ready · 60 FPS Fluid Springs</span>
               </div>
               <div className="font-mono">Tauri 2 + React 19</div>
             </div>
