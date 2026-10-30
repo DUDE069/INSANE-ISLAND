@@ -37,11 +37,23 @@ impl ConnectivityManager {
     /// Determine primary local network IPv4 address via UDP socket route
     fn get_local_ip() -> Option<String> {
         let socket = UdpSocket::bind("0.0.0.0:0").ok()?;
-        socket.connect("8.8.8.8:80").ok()?;
-        match socket.local_addr().ok()?.ip() {
-            IpAddr::V4(ip) => Some(ip.to_string()),
-            _ => None,
+        if socket.connect("8.8.8.8:80").is_ok() {
+            if let Ok(addr) = socket.local_addr() {
+                if let IpAddr::V4(ip) = addr.ip() {
+                    return Some(ip.to_string());
+                }
+            }
         }
+        // Fallback for private intranet / offline local router
+        let socket2 = UdpSocket::bind("0.0.0.0:0").ok()?;
+        if socket2.connect("192.168.1.1:80").is_ok() {
+            if let Ok(addr) = socket2.local_addr() {
+                if let IpAddr::V4(ip) = addr.ip() {
+                    return Some(ip.to_string());
+                }
+            }
+        }
+        Some("127.0.0.1".to_string())
     }
 
     pub fn get_status(&self) -> ConnectivityStatus {

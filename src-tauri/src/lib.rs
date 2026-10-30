@@ -205,6 +205,20 @@ fn media_switch_source(state: State<'_, AppState>, source: String) {
     state.media.switch_source(&source);
 }
 
+#[tauri::command]
+fn toggle_system_mute() {
+    MediaManager::toggle_mute();
+}
+
+#[tauri::command]
+fn adjust_system_volume(up: bool) {
+    if up {
+        MediaManager::volume_up();
+    } else {
+        MediaManager::volume_down();
+    }
+}
+
 // AI Commands (Phase 5)
 #[tauri::command]
 fn get_ai_config(state: State<'_, AppState>) -> AiConfig {
@@ -321,6 +335,7 @@ pub fn run() {
             let update_manager = Arc::new(UpdateManager::new());
 
             let current_settings = settings_mgr.load_settings();
+            let settings_for_thread = settings_mgr.clone();
 
             app.manage(AppState {
                 settings: settings_mgr,
@@ -346,11 +361,12 @@ pub fn run() {
 
                 // Fullscreen detection background thread
                 let window_clone = window.clone();
-                let autohide_enabled = current_settings.fullscreen_autohide;
+                let settings_clone = settings_for_thread;
                 std::thread::spawn(move || {
                     let mut last_fullscreen = false;
                     loop {
                         std::thread::sleep(Duration::from_millis(1000));
+                        let autohide_enabled = settings_clone.load_settings().fullscreen_autohide;
                         if autohide_enabled {
                             let is_fs = is_foreground_fullscreen(&window_clone);
                             if is_fs != last_fullscreen {
@@ -408,6 +424,8 @@ pub fn run() {
             media_next,
             media_previous,
             media_switch_source,
+            toggle_system_mute,
+            adjust_system_volume,
             get_ai_config,
             set_ai_credentials,
             query_ai,

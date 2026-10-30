@@ -40,7 +40,11 @@ interface SystemMetrics {
   top_processes: ProcessItem[];
 }
 
-export const SystemMonitorHub: FC = () => {
+interface SystemMonitorHubProps {
+  minimalMode?: boolean;
+}
+
+export const SystemMonitorHub: FC<SystemMonitorHubProps> = ({ minimalMode = false }) => {
   const [metrics, setMetrics] = useState<SystemMetrics>({
     cpu_usage: 18.4,
     cpu_cores: 16,
@@ -62,12 +66,29 @@ export const SystemMonitorHub: FC = () => {
     ],
   });
 
-  // Toggles state
+  // Quick toggles & audio volume state (Features 16 & 19)
   const [wifiOn, setWifiOn] = useState(true);
   const [bluetoothOn, setBluetoothOn] = useState(true);
   const [nightLightOn, setNightLightOn] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [audioVolume, setAudioVolume] = useState(65);
+
+  const handleToggleMute = async () => {
+    setIsMuted(!isMuted);
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      await invoke('toggle_system_mute');
+    } catch {}
+  };
+
+  const handleVolumeChange = async (newVal: number) => {
+    const isUp = newVal > audioVolume;
+    setAudioVolume(newVal);
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      await invoke('adjust_system_volume', { up: isUp });
+    } catch {}
+  };
 
   // Poll real system metrics from Rust backend
   useEffect(() => {
@@ -83,11 +104,12 @@ export const SystemMonitorHub: FC = () => {
     }
 
     poll();
-    timer = setInterval(poll, 1500);
+    const pollInterval = minimalMode ? 5000 : 1500;
+    timer = setInterval(poll, pollInterval);
     return () => {
       if (timer) clearInterval(timer);
     };
-  }, []);
+  }, [minimalMode]);
 
   const formatBytes = (bytes: number): string => {
     if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
@@ -139,7 +161,7 @@ export const SystemMonitorHub: FC = () => {
         </button>
 
         <button
-          onClick={() => setIsMuted(!isMuted)}
+          onClick={handleToggleMute}
           className={`flex items-center justify-center gap-1.5 p-2 rounded-xl border transition ${
             isMuted
               ? 'bg-rose-500/20 border-rose-400/30 text-rose-300'
@@ -159,7 +181,7 @@ export const SystemMonitorHub: FC = () => {
           min="0"
           max="100"
           value={audioVolume}
-          onChange={(e) => setAudioVolume(Number(e.target.value))}
+          onChange={(e) => handleVolumeChange(Number(e.target.value))}
           className="w-full accent-sky-400 cursor-pointer"
         />
         <span className="font-mono text-white/80 text-[11px] w-8 text-right shrink-0">{audioVolume}%</span>

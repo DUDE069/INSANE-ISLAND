@@ -15,10 +15,43 @@ export const HomePanel: FC = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [statusMessage, setStatusMessage] = useState('Productive Mode');
   const [isEditingStatus, setIsEditingStatus] = useState(false);
+  const [liveMetrics, setLiveMetrics] = useState({
+    cpu: 14,
+    ramGb: 5.8,
+    ramPercent: 36,
+    battery: 88,
+    charging: true,
+  });
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
+
+    // Poll live hardware metrics for glance widgets
+    const pollMetrics = () => {
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        import('@tauri-apps/api/core').then(({ invoke }) => {
+          invoke<any>('get_system_metrics').then(m => {
+            if (m) {
+              setLiveMetrics({
+                cpu: Math.round(m.cpu_usage),
+                ramGb: +(m.ram_used_bytes / (1024 * 1024 * 1024)).toFixed(1),
+                ramPercent: Math.round((m.ram_used_bytes / (m.ram_total_bytes || 1)) * 100),
+                battery: m.battery_percent ?? 88,
+                charging: m.battery_charging,
+              });
+            }
+          }).catch(() => {});
+        });
+      }
+    };
+
+    pollMetrics();
+    const metricTimer = setInterval(pollMetrics, 2000);
+
+    return () => {
+      clearInterval(timer);
+      clearInterval(metricTimer);
+    };
   }, []);
 
   const quickLinks = [
@@ -76,9 +109,9 @@ export const HomePanel: FC = () => {
             <Cpu className="w-3.5 h-3.5 text-emerald-400" />
           </div>
           <div className="mt-1">
-            <div className="text-base font-bold text-white font-mono">14%</div>
+            <div className="text-base font-bold text-white font-mono">{liveMetrics.cpu}%</div>
             <div className="w-full bg-white/10 h-1 rounded-full mt-1.5 overflow-hidden">
-              <div className="bg-emerald-400 h-full rounded-full transition-all duration-500" style={{ width: '14%' }} />
+              <div className="bg-emerald-400 h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, liveMetrics.cpu)}%` }} />
             </div>
           </div>
         </div>
@@ -90,9 +123,9 @@ export const HomePanel: FC = () => {
             <HardDrive className="w-3.5 h-3.5 text-sky-400" />
           </div>
           <div className="mt-1">
-            <div className="text-base font-bold text-white font-mono">5.8 GB</div>
+            <div className="text-base font-bold text-white font-mono">{liveMetrics.ramGb} GB</div>
             <div className="w-full bg-white/10 h-1 rounded-full mt-1.5 overflow-hidden">
-              <div className="bg-sky-400 h-full rounded-full transition-all duration-500" style={{ width: '38%' }} />
+              <div className="bg-sky-400 h-full rounded-full transition-all duration-500" style={{ width: `${liveMetrics.ramPercent}%` }} />
             </div>
           </div>
         </div>
@@ -104,8 +137,8 @@ export const HomePanel: FC = () => {
             <Battery className="w-3.5 h-3.5 text-amber-400" />
           </div>
           <div className="mt-1">
-            <div className="text-base font-bold text-white font-mono">88%</div>
-            <div className="text-[10px] text-emerald-400 font-medium">Plugged In</div>
+            <div className="text-base font-bold text-white font-mono">{liveMetrics.battery}%</div>
+            <div className="text-[10px] text-emerald-400 font-medium">{liveMetrics.charging ? 'Plugged In (AC)' : 'On Battery'}</div>
           </div>
         </div>
       </div>

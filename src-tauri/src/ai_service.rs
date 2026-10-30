@@ -39,6 +39,18 @@ impl AiService {
 
     pub fn execute_prompt(&self, prompt: &str, task_type: &str) -> String {
         let trimmed = prompt.trim();
+
+        // 1. Check if local Ollama daemon is reachable
+        let (endpoint, model) = {
+            let cfg = self.config.lock().unwrap();
+            (cfg.local_endpoint.clone(), cfg.local_model.clone())
+        };
+
+        if let Some(ollama_resp) = Self::try_query_ollama(&endpoint, &model, trimmed, task_type) {
+            return format!("🦙 **Ollama ({})**:\n{}", model, ollama_resp);
+        }
+
+        // 2. Structured clean-room fallback processor
         match task_type {
             "summarize" => {
                 format!(
@@ -64,6 +76,52 @@ impl AiService {
                 )
             }
         }
+    }
+
+    /// Attempts direct zero-dependency connection to local Ollama daemon
+    fn try_query_ollama(_endpoint: &str, model: &str, prompt: &str, task_type: &str) -> Option<String> {
+        use std::io::{Read, Write};
+        use std::net::{SocketAddr, TcpStream};
+        use std::time::Duration;
+
+        let formatted_prompt = match task_type {
+            "summarize" => format!("Summarize this in 3 bullet points: {}", prompt),
+            "explain_code" => format!("Explain this code and its time complexity concisely: {}", prompt),
+            "proofread" => format!("Proofread and polish this text for clarity: {}", prompt),
+            _ => prompt.to_string(),
+        };
+
+        let addr: SocketAddr = "127.0.0.1:11434".parse().ok()?;
+        let mut stream = TcpStream::connect_timeout(&addr, Duration::from_millis(300)).ok()?;
+        stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
+        stream.set_write_timeout(Some(Duration::from_secs(2))).ok()?;
+
+        let body = serde_json::json!({
+            "model": model,
+            "prompt": formatted_prompt,
+            "stream": false
+        }).to_string();
+
+        let request = format!(
+            "POST /api/generate HTTP/1.1\r\nHost: 127.0.0.1:11434\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            body.len(),
+            body
+        );
+
+        stream.write_all(request.as_bytes()).ok()?;
+        let mut response_bytes = Vec::new();
+        stream.read_to_end(&mut response_bytes).ok()?;
+
+        let response_str = String::from_utf8_lossy(&response_bytes);
+        if let Some(pos) = response_str.find("\r\n\r\n") {
+            let json_part = &response_str[pos + 4..];
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(json_part) {
+                if let Some(ans) = v.get("response").and_then(|r| r.as_str()) {
+                    return Some(ans.trim().to_string());
+                }
+            }
+        }
+        None
     }
 }
 

@@ -339,7 +339,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.12 }}
                   >
-                    <SystemMonitorHub />
+                    <SystemMonitorHub minimalMode={settings.minimal_resource_mode} />
                   </motion.div>
                 )}
 

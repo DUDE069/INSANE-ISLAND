@@ -153,16 +153,24 @@ impl SystemActionsManager {
         let mut checklist_count = 0;
 
         if let Ok(conn) = Connection::open(clip_db) {
+            if let Ok(count) = conn.query_row("SELECT COUNT(*) FROM clipboard_history", [], |r| r.get::<_, usize>(0)) {
+                clipboard_count += count;
+                let _ = conn.execute("DELETE FROM clipboard_history", []);
+            }
             if let Ok(count) = conn.query_row("SELECT COUNT(*) FROM clipboard_items", [], |r| r.get::<_, usize>(0)) {
-                clipboard_count = count;
+                clipboard_count += count;
                 let _ = conn.execute("DELETE FROM clipboard_items", []);
             }
             let _ = conn.execute("VACUUM", []);
         }
 
         if let Ok(conn) = Connection::open(notes_db) {
+            if let Ok(count) = conn.query_row("SELECT COUNT(*) FROM quick_notes WHERE content != ''", [], |r| r.get::<_, usize>(0)) {
+                notes_count += count;
+                let _ = conn.execute("UPDATE quick_notes SET content = ''", []);
+            }
             if let Ok(count) = conn.query_row("SELECT COUNT(*) FROM notes", [], |r| r.get::<_, usize>(0)) {
-                notes_count = count;
+                notes_count += count;
                 let _ = conn.execute("DELETE FROM notes", []);
             }
 

@@ -52,6 +52,7 @@ impl MediaManager {
     pub fn play_pause(&self) -> bool {
         let mut session = self.current_session.lock().unwrap();
         session.is_playing = !session.is_playing;
+        send_media_key(0xB3); // VK_MEDIA_PLAY_PAUSE
         session.is_playing
     }
 
@@ -63,6 +64,7 @@ impl MediaManager {
         session.position_secs = 0;
         session.duration_secs = 200;
         session.is_playing = true;
+        send_media_key(0xB0); // VK_MEDIA_NEXT_TRACK
     }
 
     pub fn previous(&self) {
@@ -73,6 +75,19 @@ impl MediaManager {
         session.position_secs = 0;
         session.duration_secs = 215;
         session.is_playing = true;
+        send_media_key(0xB1); // VK_MEDIA_PREV_TRACK
+    }
+
+    pub fn toggle_mute() {
+        send_media_key(0xAD); // VK_VOLUME_MUTE
+    }
+
+    pub fn volume_up() {
+        send_media_key(0xAF); // VK_VOLUME_UP
+    }
+
+    pub fn volume_down() {
+        send_media_key(0xAE); // VK_VOLUME_DOWN
     }
 
     pub fn switch_source(&self, source: &str) {
@@ -89,6 +104,18 @@ impl MediaManager {
         }
     }
 }
+
+#[cfg(target_os = "windows")]
+fn send_media_key(vk: u8) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP};
+    unsafe {
+        keybd_event(vk, 0, KEYBD_EVENT_FLAGS(0), 0);
+        keybd_event(vk, 0, KEYEVENTF_KEYUP, 0);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn send_media_key(_vk: u8) {}
 
 #[cfg(test)]
 mod tests {
