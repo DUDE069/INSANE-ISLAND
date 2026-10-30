@@ -1,0 +1,128 @@
+use rusqlite::{params, Connection, Result};
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppSettings {
+    pub theme: String,             // "oled", "acrylic", "light", "midnight"
+    pub monitor_index: usize,      // 0 for primary, 1..n for secondary
+    pub notch_width: u32,          // default 200
+    pub notch_height: u32,         // default 32
+    pub border_radius: u32,        // default 18
+    pub offset_y: i32,             // default 0
+    pub fullscreen_autohide: bool, // default true
+    pub global_shortcut: String,   // default "Ctrl+Shift+Space"
+    pub auto_collapse_ms: u32,     // default 3000
+    pub minimal_resource_mode: bool, // default false
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            theme: "oled".to_string(),
+            monitor_index: 0,
+            notch_width: 200,
+            notch_height: 34,
+            border_radius: 17,
+            offset_y: 0,
+            fullscreen_autohide: true,
+            global_shortcut: "Ctrl+Shift+Space".to_string(),
+            auto_collapse_ms: 3000,
+            minimal_resource_mode: false,
+        }
+    }
+}
+
+pub struct SettingsManager {
+    conn: Mutex<Connection>,
+}
+
+impl SettingsManager {
+    pub fn new(db_path: PathBuf) -> Result<Self> {
+        let conn = Connection::open(db_path)?;
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS settings (
+                id INTEGER PRIMARY KEY,
+                json_data TEXT NOT NULL
+            )",
+            [],
+        )?;
+
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
+    }
+
+    pub fn load_settings(&self) -> AppSettings {
+        let conn = self.conn.lock().unwrap();
+        let stmt = conn
+            .prepare("SELECT json_data FROM settings WHERE id = 1")
+            .ok();
+
+        if let Some(mut stmt) = stmt {
+            let res: Result<String> = stmt.query_row([], |row| row.get(0));
+            if let Ok(json_str) = res {
+                if let Ok(settings) = serde_json::from_str(&json_str) {
+                    return settings;
+                }
+            }
+        }
+
+        AppSettings::default()
+    }
+
+    pub fn save_settings(&self, settings: &AppSettings) -> Result<()> {
+        let json_str = serde_json::to_string(settings).unwrap_or_default();
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO settings (id, json_data) VALUES (1, ?1)
+             ON CONFLICT(id) DO UPDATE SET json_data = excluded.json_data",
+            params![json_str],
+        )?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_default_settings() {
+        let settings = AppSettings::default();
+        assert_eq!(settings.theme, "oled");
+        assert_eq!(settings.notch_width, 200);
+        assert_eq!(settings.notch_height, 34);
+        assert_eq!(settings.border_radius, 17);
+        assert!(settings.fullscreen_autohide);
+    }
+
+    #[test]
+    fn test_settings_persistence() {
+        let temp_dir = std::env::temp_dir().join(format!(
+            "rea_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let _ = std::fs::create_dir_all(&temp_dir);
+        let db_path = temp_dir.join("test_settings.db");
+
+        let manager = SettingsManager::new(db_path).expect("Failed to create settings manager");
+        let mut custom = AppSettings::default();
+        custom.theme = "acrylic".to_string();
+        custom.notch_width = 240;
+        custom.offset_y = 12;
+
+        manager.save_settings(&custom).expect("Failed to save settings");
+        let loaded = manager.load_settings();
+
+        assert_eq!(loaded.theme, "acrylic");
+        assert_eq!(loaded.notch_width, 240);
+        assert_eq!(loaded.offset_y, 12);
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+}

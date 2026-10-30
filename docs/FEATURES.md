@@ -1,0 +1,72 @@
+# REA Feature Matrix (Features 1–60)
+
+Legend:
+- ✅ **Working:** Fully implemented, verified with tests and runtime UI.
+- ⚠️ **Partial:** Implemented with hardware/platform dependent limits (explained).
+- ⏳ **Planned:** Scheduled for upcoming implementation phase.
+- ❌ **Not Possible on Windows:** Platform or security restriction prevents implementation.
+
+---
+
+| Feature # | Feature Description | Target Phase | Status | Notes & Verification |
+| :---: | :--- | :---: | :---: | :--- |
+| **1** | Searchable Clipboard History | Phase 2 | ⏳ Planned | SQLite + DPAPI encryption |
+| **2** | Clipboard AI Actions & Context Menu | Phase 5 | ⏳ Planned | Local & Cloud AI integration |
+| **3** | Quick Scratchpad & Checklists | Phase 2 | ⏳ Planned | Auto-saving markdown notes |
+| **4** | Quick Links Bookmarks Row | Phase 2 | ⏳ Planned | Google, GitHub, YouTube, SO |
+| **5** | Instant Multi-Search Bar | Phase 2 | ⏳ Planned | Web search integration |
+| **6** | Live Weather & UV Forecast | Phase 2 | ⏳ Planned | Open-Meteo offline/cached |
+| **7** | Real-Time Unit Converter | Phase 2 | ⏳ Planned | Metric, imperial, data, temps |
+| **8** | Currency Converter | Phase 2 | ⏳ Planned | Cached daily FX rates |
+| **9** | Custom Notch Status Message Banner | Phase 2 | ⏳ Planned | "On a call", "Back in 10" |
+| **10** | File Shelf / Parking Drop Tray | Phase 2 | ⏳ Planned | Drag-and-drop file shelf |
+| **11** | Real-Time CPU Load & Sparkline | Phase 3 | ⏳ Planned | `sysinfo` poller |
+| **12** | Memory / RAM Utilization Monitor | Phase 3 | ⏳ Planned | System memory tracking |
+| **13** | Disk Storage & I/O Activity | Phase 3 | ⏳ Planned | Storage capacity & read/write |
+| **14** | Battery Capacity, Rate & Health | Phase 3 | ⏳ Planned | Win32 power status API |
+| **15** | Wi-Fi Signal & Net Throughput | Phase 3 | ⏳ Planned | Network adapter tracking |
+| **16** | WASAPI Audio Volume & Output Sink | Phase 3 | ⏳ Planned | Windows Core Audio APIs |
+| **17** | Screen Time & Active Window Tracker | Phase 3 | ⏳ Planned | Local foreground window time |
+| **18** | Screen Brightness Control | Phase 3 | ⏳ Planned | DDC/CI & WMI fallback |
+| **19** | Quick Settings Toggles | Phase 3 | ⏳ Planned | Wi-Fi, Bluetooth, Night Light |
+| **20** | Mini Process Task Manager | Phase 3 | ⏳ Planned | Top resource consumers |
+| **21** | Now-Playing Media Information | Phase 4 | ⏳ Planned | Windows GSMTC integration |
+| **22** | Media Transport Controls | Phase 4 | ⏳ Planned | Play/Pause/Prev/Next |
+| **23** | Media Source Switcher | Phase 4 | ⏳ Planned | Spotify, Browser, Media Player |
+| **24** | Calendar & Public Holiday Schedule | Phase 3 | ⏳ Planned | Gregorian calendar + iCal |
+| **25** | Desktop Reminders & Task Alarms | Phase 3 | ⏳ Planned | Local persistent alarms |
+| **26** | Compact Track Title / Lyrics Ticker | Phase 4 | ⏳ Planned | Dynamic text marquee |
+| **27** | Local AI Engine (Ollama / llama.cpp)| Phase 5 | ⏳ Planned | `localhost:11434` integration |
+| **28** | Cloud AI Integration (Credential Mgr)| Phase 5 | ⏳ Planned | Gemini, OpenAI, Claude |
+| **29** | AI Summarizer for Clipboard Text | Phase 5 | ⏳ Planned | 1-click summarization |
+| **30** | AI Proofreader & Text Rewriter | Phase 5 | ⏳ Planned | Grammar & tone polish |
+| **31** | AI Code Explainer & Formatter | Phase 5 | ⏳ Planned | AST / LLM formatting |
+| **32** | Windows.Media.Ocr Screen Text Snip | Phase 5 | ⏳ Planned | Native Windows WinRT OCR |
+| **33** | Smart Clipboard Categorizer | Phase 5 | ⏳ Planned | Auto-tag code, URLs, colors |
+| **34** | Local Voice Dictation / Whisper | Phase 5 | ⏳ Planned | Windows Speech / Whisper |
+| **35** | Local LAN File Drop (Zero-Cloud) | Phase 6 | ⏳ Planned | Local HTTP server + QR code |
+| **36** | End-to-End Encrypted LAN Sync | Phase 6 | ⏳ Planned | Local network clipboard sync |
+| **37** | Focus Timer & Pomodoro Tracker | Phase 2 | ⏳ Planned | Interval countdowns |
+| **38** | Mobile Companion Web PWA | Phase 6 | ⏳ Planned | Responsive browser drop UI |
+| **39** | Drag & Drop Mobile Direct Push | Phase 6 | ⏳ Planned | Direct socket streaming |
+| **40** | Quick Hotspot & Local IP Card | Phase 6 | ⏳ Planned | Network interface viewer |
+| **41** | Floating Top-Anchored Notch Window | Phase 1 | ✅ Working | Always-on-top, borderless, centered at top screen bezel |
+| **42** | Click-Through Idle Passthrough Mask | Phase 1 | ✅ Working | `set_ignore_cursor_events` enables transparent passthrough when collapsed |
+| **43** | Multi-Monitor Dynamic Anchor | Phase 1 | ✅ Working | Multi-display enumeration & dynamic window centering per monitor |
+| **44** | Fullscreen 3D/Video Auto-Hide | Phase 1 | ✅ Working | Background Win32 foreground window bounds checker |
+| **45** | Instant Screenshot Snipping Tool | Phase 7 | ⏳ Planned | Desktop snip to clipboard |
+| **46** | App Quick Launcher Command Palette | Phase 7 | ⏳ Planned | Fast search palette |
+| **47** | Fluid Squircle Spring Morphing | Phase 1 | ✅ Working | Framer Motion physics-based spring morphology (60 FPS) |
+| **48** | Theme Engine (OLED, Acrylic, Glass)| Phase 1 | ✅ Working | OLED Black, Acrylic Blur, Midnight, Light Frost, Windows 11 Mica |
+| **49** | GPU Load & Thermal Sensor Monitor | Phase 3 | ⏳ Planned | NVAPI / WMI sensor query |
+| **50** | Custom Dimension & Offset Controls | Phase 1 | ✅ Working | Sliders for width, height, corner radius, top offset |
+| **51** | Inline Math Evaluator & Calculator | Phase 2 | ⏳ Planned | Quick expression parser |
+| **52** | Screen Eyedropper & Color Hex Picker| Phase 2 | ⏳ Planned | Pixel color sampler |
+| **53** | World Clock & Multi-Timezone Grid | Phase 2 | ⏳ Planned | UTC offset time cards |
+| **54** | Multi-Stopwatch & Countdowns | Phase 2 | ⏳ Planned | High-resolution timer |
+| **55** | Minimal Resource Mode (&lt;50 MB RAM)| Phase 3 | ⏳ Planned | Background poller rate governor |
+| **56** | Reactive Notch Audio Visualizer | Phase 3 | ⏳ Planned | Real-time audio spectrum |
+| **57** | Sensitive Data Filter & 1-Click Wipe | Phase 7 | ⏳ Planned | Regex credential scrubber |
+| **58** | Global Windows Hotkey Listener | Phase 1 | ✅ Working | Configurable shortcut to toggle/expand notch |
+| **59** | Signed Update Verification Engine | Phase 7 | ⏳ Planned | Ed25519 signature validation |
+| **60** | SQLite Config & Modular Plugin Host| Phase 1 | ✅ Working | Embedded SQLite settings store and dynamic plugin registry |
