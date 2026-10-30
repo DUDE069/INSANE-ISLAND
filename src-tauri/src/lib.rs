@@ -2,6 +2,7 @@ pub mod clipboard;
 pub mod notes;
 pub mod plugins;
 pub mod settings;
+pub mod system_monitor;
 pub mod window_manager;
 
 use std::sync::Arc;
@@ -16,6 +17,7 @@ use clipboard::{ClipboardItem, ClipboardManager};
 use notes::{ChecklistItem, NotesManager};
 use plugins::PluginHost;
 use settings::{AppSettings, SettingsManager};
+use system_monitor::{SystemMetrics, SystemPoller};
 use window_manager::{get_available_monitors, is_foreground_fullscreen, reposition_notch, MonitorInfo};
 
 struct AppState {
@@ -23,6 +25,7 @@ struct AppState {
     plugins: Arc<PluginHost>,
     clipboard: Arc<ClipboardManager>,
     notes: Arc<NotesManager>,
+    system: Arc<SystemPoller>,
 }
 
 #[tauri::command]
@@ -156,6 +159,12 @@ fn delete_checklist(state: State<'_, AppState>, id: i64) -> Result<(), String> {
     state.notes.delete_checklist_item(id).map_err(|e| e.to_string())
 }
 
+// System Monitor Command (Phase 3)
+#[tauri::command]
+fn get_system_metrics(state: State<'_, AppState>) -> SystemMetrics {
+    state.system.get_metrics()
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
@@ -186,6 +195,8 @@ pub fn run() {
                 .unwrap_or_else(|_| rusqlite::Connection::open("notes.db").unwrap());
             let notes_mgr = Arc::new(NotesManager::new(notes_conn).expect("Failed to initialize notes db"));
 
+            let system_poller = Arc::new(SystemPoller::new());
+
             let current_settings = settings_mgr.load_settings();
 
             app.manage(AppState {
@@ -193,6 +204,7 @@ pub fn run() {
                 plugins: plugin_host,
                 clipboard: clipboard_mgr,
                 notes: notes_mgr,
+                system: system_poller,
             });
 
             if let Some(window) = app.get_webview_window("main") {
@@ -263,6 +275,7 @@ pub fn run() {
             add_checklist,
             toggle_checklist,
             delete_checklist,
+            get_system_metrics,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

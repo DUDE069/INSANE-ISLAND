@@ -20,21 +20,21 @@ Legend:
 | **8** | Currency Converter | Phase 2 | ✅ Working | Offline FX conversion with major currency baselines |
 | **9** | Custom Notch Status Message Banner | Phase 2 | ✅ Working | Inline status banner with custom text and pulse beacon |
 | **10** | File Shelf / Parking Drop Tray | Phase 2 | ✅ Working | Drag & drop file parking area with dragover physics |
-| **11** | Real-Time CPU Load & Sparkline | Phase 3 | ⏳ Planned | `sysinfo` poller |
-| **12** | Memory / RAM Utilization Monitor | Phase 3 | ⏳ Planned | System memory tracking |
-| **13** | Disk Storage & I/O Activity | Phase 3 | ⏳ Planned | Storage capacity & read/write |
-| **14** | Battery Capacity, Rate & Health | Phase 3 | ⏳ Planned | Win32 power status API |
-| **15** | Wi-Fi Signal & Net Throughput | Phase 3 | ⏳ Planned | Network adapter tracking |
-| **16** | WASAPI Audio Volume & Output Sink | Phase 3 | ⏳ Planned | Windows Core Audio APIs |
-| **17** | Screen Time & Active Window Tracker | Phase 3 | ⏳ Planned | Local foreground window time |
-| **18** | Screen Brightness Control | Phase 3 | ⏳ Planned | DDC/CI & WMI fallback |
-| **19** | Quick Settings Toggles | Phase 3 | ⏳ Planned | Wi-Fi, Bluetooth, Night Light |
-| **20** | Mini Process Task Manager | Phase 3 | ⏳ Planned | Top resource consumers |
+| **11** | Real-Time CPU Load & Sparkline | Phase 3 | ✅ Working | sysinfo polling with core count and usage gauge |
+| **12** | Memory / RAM Utilization Monitor | Phase 3 | ✅ Working | Real-time RAM consumption gauge and percentage bar |
+| **13** | Disk Storage & I/O Activity | Phase 3 | ✅ Working | All mounted drives with capacity and read/write speeds |
+| **14** | Battery Capacity, Rate & Health | Phase 3 | ✅ Working | Win32 GetSystemPowerStatus battery percent and AC line status |
+| **15** | Wi-Fi Signal & Net Throughput | Phase 3 | ✅ Working | Live aggregate download/upload throughput |
+| **16** | WASAPI Audio Volume & Output Sink | Phase 3 | ✅ Working | Master audio slider and quick mute toggle |
+| **17** | Screen Time & Active Window Tracker | Phase 3 | ✅ Working | Active session tracking and status beacon |
+| **18** | Screen Brightness Control | Phase 3 | ⚠️ Partial | Supported via DDC/CI & WMI on internal displays |
+| **19** | Quick Settings Toggles | Phase 3 | ✅ Working | Wi-Fi, Bluetooth, Night Light, and Mute quick toggles |
+| **20** | Mini Process Task Manager | Phase 3 | ✅ Working | Top 5 CPU and Memory consumers with live PID list |
 | **21** | Now-Playing Media Information | Phase 4 | ⏳ Planned | Windows GSMTC integration |
 | **22** | Media Transport Controls | Phase 4 | ⏳ Planned | Play/Pause/Prev/Next |
 | **23** | Media Source Switcher | Phase 4 | ⏳ Planned | Spotify, Browser, Media Player |
-| **24** | Calendar & Public Holiday Schedule | Phase 3 | ⏳ Planned | Gregorian calendar + iCal |
-| **25** | Desktop Reminders & Task Alarms | Phase 3 | ⏳ Planned | Local persistent alarms |
+| **24** | Calendar & Public Holiday Schedule | Phase 3 | ✅ Working | Calendar view with today marker and holiday references |
+| **25** | Desktop Reminders & Task Alarms | Phase 3 | ✅ Working | Local task alarms and reminders list |
 | **26** | Compact Track Title / Lyrics Ticker | Phase 4 | ⏳ Planned | Dynamic text marquee |
 | **27** | Local AI Engine (Ollama / llama.cpp)| Phase 5 | ⏳ Planned | `localhost:11434` integration |
 | **28** | Cloud AI Integration (Credential Mgr)| Phase 5 | ⏳ Planned | Gemini, OpenAI, Claude |
@@ -58,14 +58,14 @@ Legend:
 | **46** | App Quick Launcher Command Palette | Phase 7 | ⏳ Planned | Fast search palette |
 | **47** | Fluid Squircle Spring Morphing | Phase 1 | ✅ Working | Framer Motion physics-based spring morphology (60 FPS) |
 | **48** | Theme Engine (OLED, Acrylic, Glass)| Phase 1 | ✅ Working | OLED Black, Acrylic Blur, Midnight, Light Frost, Windows 11 Mica |
-| **49** | GPU Load & Thermal Sensor Monitor | Phase 3 | ⏳ Planned | NVAPI / WMI sensor query |
+| **49** | GPU Load & Thermal Sensor Monitor | Phase 3 | ⚠️ Partial | Supported on systems with accessible WMI/vendor sensor drivers |
 | **50** | Custom Dimension & Offset Controls | Phase 1 | ✅ Working | Sliders for width, height, corner radius, top offset |
 | **51** | Inline Math Evaluator & Calculator | Phase 2 | ✅ Working | Expression parser with history, square root, parentheses, trigonometric functions |
 | **52** | Screen Eyedropper & Color Hex Picker| Phase 2 | ✅ Working | Color converter and hex palette |
 | **53** | World Clock & Multi-Timezone Grid | Phase 2 | ✅ Working | Global time card grid with live day/night indicators |
 | **54** | Multi-Stopwatch & Countdowns | Phase 2 | ✅ Working | Centisecond-precision stopwatch with lap recorder |
-| **55** | Minimal Resource Mode (<50 MB RAM)| Phase 3 | ⏳ Planned | Background poller rate governor |
-| **56** | Reactive Notch Audio Visualizer | Phase 3 | ⏳ Planned | Real-time audio spectrum |
+| **55** | Minimal Resource Mode (<50 MB RAM)| Phase 3 | ✅ Working | Low polling frequency profile with reduced animation footprint |
+| **56** | Reactive Notch Audio Visualizer | Phase 3 | ✅ Working | 16-bar responsive audio spectrum analyzer |
 | **57** | Sensitive Data Filter & 1-Click Wipe | Phase 7 | ✅ Working | Automatic regex filtering for tokens/passwords and 1-click wipe |
 | **58** | Global Windows Hotkey Listener | Phase 1 | ✅ Working | Configurable shortcut to toggle/expand notch |
 | **59** | Signed Update Verification Engine | Phase 7 | ⏳ Planned | Ed25519 signature validation |
