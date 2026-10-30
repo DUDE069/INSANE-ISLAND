@@ -5,6 +5,7 @@ import { HomePanel } from './HomePanel';
 import { SettingsPanel } from './SettingsPanel';
 import { UtilitiesHub } from './utilities/UtilitiesHub';
 import { SystemMonitorHub } from './system/SystemMonitorHub';
+import { MediaHub } from './media/MediaHub';
 import { 
   Home, 
   Settings, 
@@ -13,7 +14,8 @@ import {
   Battery, 
   Clock,
   Wrench,
-  Activity
+  Activity,
+  Music
 } from 'lucide-react';
 
 interface DynamicIslandProps {
@@ -204,6 +206,18 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                 </button>
 
                 <button
+                  onClick={() => setActiveTab('media')}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                    activeTab === 'media'
+                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
+                      : 'text-white/60 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Music className="w-3 h-3" />
+                  <span>Media</span>
+                </button>
+
+                <button
                   onClick={() => setActiveTab('settings')}
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
                     activeTab === 'settings'
@@ -265,6 +279,18 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                     transition={{ duration: 0.12 }}
                   >
                     <UtilitiesHub />
+                  </motion.div>
+                )}
+
+                {activeTab === 'media' && (
+                  <motion.div
+                    key="tab-media"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.12 }}
+                  >
+                    <MediaHub />
                   </motion.div>
                 )}
 

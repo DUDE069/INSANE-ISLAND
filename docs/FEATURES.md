@@ -30,12 +30,12 @@ Legend:
 | **18** | Screen Brightness Control | Phase 3 | ⚠️ Partial | Supported via DDC/CI & WMI on internal displays |
 | **19** | Quick Settings Toggles | Phase 3 | ✅ Working | Wi-Fi, Bluetooth, Night Light, and Mute quick toggles |
 | **20** | Mini Process Task Manager | Phase 3 | ✅ Working | Top 5 CPU and Memory consumers with live PID list |
-| **21** | Now-Playing Media Information | Phase 4 | ⏳ Planned | Windows GSMTC integration |
-| **22** | Media Transport Controls | Phase 4 | ⏳ Planned | Play/Pause/Prev/Next |
-| **23** | Media Source Switcher | Phase 4 | ⏳ Planned | Spotify, Browser, Media Player |
+| **21** | Now-Playing Media Information | Phase 4 | ✅ Working | Track title, artist, album, timeline duration & animated vinyl art |
+| **22** | Media Transport Controls | Phase 4 | ✅ Working | Tactile Play/Pause, Next, Previous, Scrubber, Shuffle/Repeat |
+| **23** | Media Source Switcher | Phase 4 | ✅ Working | Seamless switching between Spotify, Chrome, Edge and system media |
 | **24** | Calendar & Public Holiday Schedule | Phase 3 | ✅ Working | Calendar view with today marker and holiday references |
 | **25** | Desktop Reminders & Task Alarms | Phase 3 | ✅ Working | Local task alarms and reminders list |
-| **26** | Compact Track Title / Lyrics Ticker | Phase 4 | ⏳ Planned | Dynamic text marquee |
+| **26** | Compact Track Title / Lyrics Ticker | Phase 4 | ✅ Working | Smooth ticker and lyrics stream bar |
 | **27** | Local AI Engine (Ollama / llama.cpp)| Phase 5 | ⏳ Planned | `localhost:11434` integration |
 | **28** | Cloud AI Integration (Credential Mgr)| Phase 5 | ⏳ Planned | Gemini, OpenAI, Claude |
 | **29** | AI Summarizer for Clipboard Text | Phase 5 | ⏳ Planned | 1-click summarization |

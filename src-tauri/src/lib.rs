@@ -1,4 +1,5 @@
 pub mod clipboard;
+pub mod media_manager;
 pub mod notes;
 pub mod plugins;
 pub mod settings;
@@ -14,6 +15,7 @@ use tauri::{
 };
 
 use clipboard::{ClipboardItem, ClipboardManager};
+use media_manager::{MediaManager, MediaSessionInfo};
 use notes::{ChecklistItem, NotesManager};
 use plugins::PluginHost;
 use settings::{AppSettings, SettingsManager};
@@ -26,6 +28,7 @@ struct AppState {
     clipboard: Arc<ClipboardManager>,
     notes: Arc<NotesManager>,
     system: Arc<SystemPoller>,
+    media: Arc<MediaManager>,
 }
 
 #[tauri::command]
@@ -165,6 +168,32 @@ fn get_system_metrics(state: State<'_, AppState>) -> SystemMetrics {
     state.system.get_metrics()
 }
 
+// Media Commands (Phase 4)
+#[tauri::command]
+fn get_media_state(state: State<'_, AppState>) -> MediaSessionInfo {
+    state.media.get_state()
+}
+
+#[tauri::command]
+fn media_play_pause(state: State<'_, AppState>) -> bool {
+    state.media.play_pause()
+}
+
+#[tauri::command]
+fn media_next(state: State<'_, AppState>) {
+    state.media.next();
+}
+
+#[tauri::command]
+fn media_previous(state: State<'_, AppState>) {
+    state.media.previous();
+}
+
+#[tauri::command]
+fn media_switch_source(state: State<'_, AppState>, source: String) {
+    state.media.switch_source(&source);
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
@@ -196,6 +225,7 @@ pub fn run() {
             let notes_mgr = Arc::new(NotesManager::new(notes_conn).expect("Failed to initialize notes db"));
 
             let system_poller = Arc::new(SystemPoller::new());
+            let media_manager = Arc::new(MediaManager::new());
 
             let current_settings = settings_mgr.load_settings();
 
@@ -205,6 +235,7 @@ pub fn run() {
                 clipboard: clipboard_mgr,
                 notes: notes_mgr,
                 system: system_poller,
+                media: media_manager,
             });
 
             if let Some(window) = app.get_webview_window("main") {
@@ -276,6 +307,11 @@ pub fn run() {
             toggle_checklist,
             delete_checklist,
             get_system_metrics,
+            get_media_state,
+            media_play_pause,
+            media_next,
+            media_previous,
+            media_switch_source,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
