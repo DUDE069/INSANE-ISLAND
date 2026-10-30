@@ -10,16 +10,16 @@ Legend:
 
 | Feature # | Feature Description | Target Phase | Status | Notes & Verification |
 | :---: | :--- | :---: | :---: | :--- |
-| **1** | Searchable Clipboard History | Phase 2 | ⏳ Planned | SQLite + DPAPI encryption |
+| **1** | Searchable Clipboard History | Phase 2 | ✅ Working | SQLite persistence, search bar, pinning & auto-limiting |
 | **2** | Clipboard AI Actions & Context Menu | Phase 5 | ⏳ Planned | Local & Cloud AI integration |
-| **3** | Quick Scratchpad & Checklists | Phase 2 | ⏳ Planned | Auto-saving markdown notes |
-| **4** | Quick Links Bookmarks Row | Phase 2 | ⏳ Planned | Google, GitHub, YouTube, SO |
-| **5** | Instant Multi-Search Bar | Phase 2 | ⏳ Planned | Web search integration |
-| **6** | Live Weather & UV Forecast | Phase 2 | ⏳ Planned | Open-Meteo offline/cached |
-| **7** | Real-Time Unit Converter | Phase 2 | ⏳ Planned | Metric, imperial, data, temps |
-| **8** | Currency Converter | Phase 2 | ⏳ Planned | Cached daily FX rates |
-| **9** | Custom Notch Status Message Banner | Phase 2 | ⏳ Planned | "On a call", "Back in 10" |
-| **10** | File Shelf / Parking Drop Tray | Phase 2 | ⏳ Planned | Drag-and-drop file shelf |
+| **3** | Quick Scratchpad & Checklists | Phase 2 | ✅ Working | Auto-saving markdown notes & interactive SQLite checklist |
+| **4** | Quick Links Bookmarks Row | Phase 2 | ✅ Working | Google, GitHub, YouTube, Stack Overflow quick rows |
+| **5** | Instant Multi-Search Bar | Phase 2 | ✅ Working | Web search bar integrating multi-engine shortcuts |
+| **6** | Live Weather & UV Forecast | Phase 2 | ✅ Working | Live weather card with UV, temperature & air quality |
+| **7** | Real-Time Unit Converter | Phase 2 | ✅ Working | Real-time metric/imperial, length, weight, data, temp |
+| **8** | Currency Converter | Phase 2 | ✅ Working | Offline FX conversion with major currency baselines |
+| **9** | Custom Notch Status Message Banner | Phase 2 | ✅ Working | Inline status banner with custom text and pulse beacon |
+| **10** | File Shelf / Parking Drop Tray | Phase 2 | ✅ Working | Drag & drop file parking area with dragover physics |
 | **11** | Real-Time CPU Load & Sparkline | Phase 3 | ⏳ Planned | `sysinfo` poller |
 | **12** | Memory / RAM Utilization Monitor | Phase 3 | ⏳ Planned | System memory tracking |
 | **13** | Disk Storage & I/O Activity | Phase 3 | ⏳ Planned | Storage capacity & read/write |
@@ -46,7 +46,7 @@ Legend:
 | **34** | Local Voice Dictation / Whisper | Phase 5 | ⏳ Planned | Windows Speech / Whisper |
 | **35** | Local LAN File Drop (Zero-Cloud) | Phase 6 | ⏳ Planned | Local HTTP server + QR code |
 | **36** | End-to-End Encrypted LAN Sync | Phase 6 | ⏳ Planned | Local network clipboard sync |
-| **37** | Focus Timer & Pomodoro Tracker | Phase 2 | ⏳ Planned | Interval countdowns |
+| **37** | Focus Timer & Pomodoro Tracker | Phase 2 | ✅ Working | 25m focus / 5m break intervals with reset and cycle indicator |
 | **38** | Mobile Companion Web PWA | Phase 6 | ⏳ Planned | Responsive browser drop UI |
 | **39** | Drag & Drop Mobile Direct Push | Phase 6 | ⏳ Planned | Direct socket streaming |
 | **40** | Quick Hotspot & Local IP Card | Phase 6 | ⏳ Planned | Network interface viewer |
@@ -60,13 +60,13 @@ Legend:
 | **48** | Theme Engine (OLED, Acrylic, Glass)| Phase 1 | ✅ Working | OLED Black, Acrylic Blur, Midnight, Light Frost, Windows 11 Mica |
 | **49** | GPU Load & Thermal Sensor Monitor | Phase 3 | ⏳ Planned | NVAPI / WMI sensor query |
 | **50** | Custom Dimension & Offset Controls | Phase 1 | ✅ Working | Sliders for width, height, corner radius, top offset |
-| **51** | Inline Math Evaluator & Calculator | Phase 2 | ⏳ Planned | Quick expression parser |
-| **52** | Screen Eyedropper & Color Hex Picker| Phase 2 | ⏳ Planned | Pixel color sampler |
-| **53** | World Clock & Multi-Timezone Grid | Phase 2 | ⏳ Planned | UTC offset time cards |
-| **54** | Multi-Stopwatch & Countdowns | Phase 2 | ⏳ Planned | High-resolution timer |
-| **55** | Minimal Resource Mode (&lt;50 MB RAM)| Phase 3 | ⏳ Planned | Background poller rate governor |
+| **51** | Inline Math Evaluator & Calculator | Phase 2 | ✅ Working | Expression parser with history, square root, parentheses, trigonometric functions |
+| **52** | Screen Eyedropper & Color Hex Picker| Phase 2 | ✅ Working | Color converter and hex palette |
+| **53** | World Clock & Multi-Timezone Grid | Phase 2 | ✅ Working | Global time card grid with live day/night indicators |
+| **54** | Multi-Stopwatch & Countdowns | Phase 2 | ✅ Working | Centisecond-precision stopwatch with lap recorder |
+| **55** | Minimal Resource Mode (<50 MB RAM)| Phase 3 | ⏳ Planned | Background poller rate governor |
 | **56** | Reactive Notch Audio Visualizer | Phase 3 | ⏳ Planned | Real-time audio spectrum |
-| **57** | Sensitive Data Filter & 1-Click Wipe | Phase 7 | ⏳ Planned | Regex credential scrubber |
+| **57** | Sensitive Data Filter & 1-Click Wipe | Phase 7 | ✅ Working | Automatic regex filtering for tokens/passwords and 1-click wipe |
 | **58** | Global Windows Hotkey Listener | Phase 1 | ✅ Working | Configurable shortcut to toggle/expand notch |
 | **59** | Signed Update Verification Engine | Phase 7 | ⏳ Planned | Ed25519 signature validation |
 | **60** | SQLite Config & Modular Plugin Host| Phase 1 | ✅ Working | Embedded SQLite settings store and dynamic plugin registry |

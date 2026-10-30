@@ -1,3 +1,5 @@
+pub mod clipboard;
+pub mod notes;
 pub mod plugins;
 pub mod settings;
 pub mod window_manager;
@@ -10,6 +12,8 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalSize, State,
 };
 
+use clipboard::{ClipboardItem, ClipboardManager};
+use notes::{ChecklistItem, NotesManager};
 use plugins::PluginHost;
 use settings::{AppSettings, SettingsManager};
 use window_manager::{get_available_monitors, is_foreground_fullscreen, reposition_notch, MonitorInfo};
@@ -17,6 +21,8 @@ use window_manager::{get_available_monitors, is_foreground_fullscreen, repositio
 struct AppState {
     settings: Arc<SettingsManager>,
     plugins: Arc<PluginHost>,
+    clipboard: Arc<ClipboardManager>,
+    notes: Arc<NotesManager>,
 }
 
 #[tauri::command]
@@ -93,6 +99,63 @@ fn toggle_notch(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+// Clipboard Commands (Feature 1 & 57)
+#[tauri::command]
+fn get_clipboard(state: State<'_, AppState>, search: Option<String>) -> Result<Vec<ClipboardItem>, String> {
+    state.clipboard.get_entries(search).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn add_clipboard(state: State<'_, AppState>, content: String) -> Result<Option<i64>, String> {
+    state.clipboard.add_entry(&content).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn toggle_pin_clipboard(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    state.clipboard.toggle_pin(id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn delete_clipboard(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    state.clipboard.delete_entry(id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn clear_clipboard(state: State<'_, AppState>) -> Result<(), String> {
+    state.clipboard.clear_all().map_err(|e| e.to_string())
+}
+
+// Notes & Checklist Commands (Feature 3)
+#[tauri::command]
+fn get_quick_notes(state: State<'_, AppState>) -> Result<String, String> {
+    state.notes.get_notes().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn save_quick_notes(state: State<'_, AppState>, content: String) -> Result<(), String> {
+    state.notes.save_notes(&content).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_checklist(state: State<'_, AppState>) -> Result<Vec<ChecklistItem>, String> {
+    state.notes.get_checklist().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn add_checklist(state: State<'_, AppState>, text: String) -> Result<i64, String> {
+    state.notes.add_checklist_item(&text).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn toggle_checklist(state: State<'_, AppState>, id: i64, is_completed: bool) -> Result<(), String> {
+    state.notes.toggle_checklist_item(id, is_completed).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn delete_checklist(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    state.notes.delete_checklist_item(id).map_err(|e| e.to_string())
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
@@ -104,7 +167,10 @@ pub fn run() {
         .setup(|app| {
             let app_dir = app.path().app_data_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
             let _ = std::fs::create_dir_all(&app_dir);
+
             let db_path = app_dir.join("settings.db");
+            let clip_db_path = app_dir.join("clipboard.db");
+            let notes_db_path = app_dir.join("notes.db");
 
             let settings_mgr = Arc::new(
                 SettingsManager::new(db_path)
@@ -112,11 +178,21 @@ pub fn run() {
             );
             let plugin_host = Arc::new(PluginHost::new());
 
+            let clip_conn = rusqlite::Connection::open(&clip_db_path)
+                .unwrap_or_else(|_| rusqlite::Connection::open("clipboard.db").unwrap());
+            let clipboard_mgr = Arc::new(ClipboardManager::new(clip_conn).expect("Failed to initialize clipboard db"));
+
+            let notes_conn = rusqlite::Connection::open(&notes_db_path)
+                .unwrap_or_else(|_| rusqlite::Connection::open("notes.db").unwrap());
+            let notes_mgr = Arc::new(NotesManager::new(notes_conn).expect("Failed to initialize notes db"));
+
             let current_settings = settings_mgr.load_settings();
 
             app.manage(AppState {
                 settings: settings_mgr,
                 plugins: plugin_host,
+                clipboard: clipboard_mgr,
+                notes: notes_mgr,
             });
 
             if let Some(window) = app.get_webview_window("main") {
@@ -176,6 +252,17 @@ pub fn run() {
             set_window_size,
             list_plugins,
             toggle_notch,
+            get_clipboard,
+            add_clipboard,
+            toggle_pin_clipboard,
+            delete_clipboard,
+            clear_clipboard,
+            get_quick_notes,
+            save_quick_notes,
+            get_checklist,
+            add_checklist,
+            toggle_checklist,
+            delete_checklist,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
