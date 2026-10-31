@@ -32,3 +32,53 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.3);
 }
+
+/* Dynamic Island Moving Radiant Glow */
+@keyframes border-beam-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-border-beam {
+  animation: border-beam-spin 5s linear infinite;
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2.5s ease-in-out infinite;
+}
+
+/* Mini Audio Equalizer Bars */
+@keyframes wave-bar {
+  0%, 100% {
+    height: 3px;
+  }
+  50% {
+    height: 12px;
+  }
+}
+
+.animate-wave-1 {
+  animation: wave-bar 0.75s ease-in-out infinite alternate;
+}
+.animate-wave-2 {
+  animation: wave-bar 0.55s ease-in-out 0.15s infinite alternate;
+}
+.animate-wave-3 {
+  animation: wave-bar 0.85s ease-in-out 0.35s infinite alternate;
+}
+.animate-wave-4 {
+  animation: wave-bar 0.65s ease-in-out 0.2s infinite alternate;
+}

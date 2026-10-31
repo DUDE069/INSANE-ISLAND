@@ -75,3 +75,13 @@ This log records design decisions, trade-offs, and clean-room justifications mad
   1. Prohibits silent or automatic updates.
   2. External network checks are disabled by default. When enabled, package manifests must pass Ed25519 signature checks with official author keys.
   3. Explicit user consent (`user_approved == true`) is mandatory before any update package is staged.
+
+---
+
+### Decision 9: Real-Time Hardware Battery/Charging & Clipboard Watcher Engine
+- **Decision:** Built a multi-threaded Rust watcher polling `GetSystemPowerStatus` and Win32 `OpenClipboard`/`CF_UNICODETEXT` (zero-overhead Win32 APIs) emitting dynamic `island-alert` events.
+- **Justification:**
+  1. Detects power cord plug/unplug, battery low states, and new copied text in real-time.
+  2. Morphs the Dynamic Island pill dynamically with spring physics to alert users with custom icons, titles, and subtitle chips.
+  3. Continuous rotating border-beam glow (`conic-gradient` animation) creates an ambient aesthetic highlight while keeping idle CPU usage $<0.5\%$.
+

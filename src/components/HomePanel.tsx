@@ -17,6 +17,8 @@ export const HomePanel: FC = () => {
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [liveMetrics, setLiveMetrics] = useState({
     cpu: 14,
+    cpuFreq: 2.8,
+    cpuTemp: 42,
     ramGb: 5.8,
     ramPercent: 36,
     battery: 88,
@@ -34,6 +36,8 @@ export const HomePanel: FC = () => {
             if (m) {
               setLiveMetrics({
                 cpu: Math.round(m.cpu_usage),
+                cpuFreq: m.cpu_freq_mhz ? +(m.cpu_freq_mhz / 1000).toFixed(1) : 2.8,
+                cpuTemp: Math.round(m.cpu_temp_celsius || 42),
                 ramGb: +(m.ram_used_bytes / (1024 * 1024 * 1024)).toFixed(1),
                 ramPercent: Math.round((m.ram_used_bytes / (m.ram_total_bytes || 1)) * 100),
                 battery: m.battery_percent ?? 88,
@@ -109,7 +113,10 @@ export const HomePanel: FC = () => {
             <Cpu className="w-3.5 h-3.5 text-emerald-400" />
           </div>
           <div className="mt-1">
-            <div className="text-base font-bold text-white font-mono">{liveMetrics.cpu}%</div>
+            <div className="text-base font-bold text-white font-mono flex items-baseline justify-between">
+              <span>{liveMetrics.cpu}%</span>
+              <span className="text-[10px] text-white/50 font-normal">{liveMetrics.cpuTemp}°C · {liveMetrics.cpuFreq}GHz</span>
+            </div>
             <div className="w-full bg-white/10 h-1 rounded-full mt-1.5 overflow-hidden">
               <div className="bg-emerald-400 h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, liveMetrics.cpu)}%` }} />
             </div>

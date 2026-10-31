@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, type FC } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AppSettings, IslandState, MonitorInfo, TabType } from '../types';
+import { AppSettings, IslandAlert, IslandState, MonitorInfo, TabType } from '../types';
 import { HomePanel } from './HomePanel';
 import { SettingsPanel } from './SettingsPanel';
 import { UtilitiesHub } from './utilities/UtilitiesHub';
@@ -22,6 +22,11 @@ import {
   Bot,
   Share2,
   Search,
+  Zap,
+  CheckCheck,
+  AlertTriangle,
+  Volume2,
+  Bell
 } from 'lucide-react';
 
 interface DynamicIslandProps {
@@ -42,12 +47,79 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
   const [islandState, setIslandState] = useState<IslandState>('idle');
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [activeAlert, setActiveAlert] = useState<IslandAlert | null>(null);
+  const [mediaPlaying, setMediaPlaying] = useState<{ isPlaying: boolean; title: string; artist: string }>({
+    isPlaying: false,
+    title: 'Starboy',
+    artist: 'The Weeknd',
+  });
+  const [batteryInfo, setBatteryInfo] = useState<{ percent: number; charging: boolean }>({
+    percent: 88,
+    charging: true,
+  });
   const leaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Live Clock update
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
+  }, []);
+
+  // Real-time Event Listener for Dynamic Island Alerts (charging, battery, clipboard, media)
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      import('@tauri-apps/api/event').then(({ listen }) => {
+        listen<IslandAlert>('island-alert', (event) => {
+          const alert = event.payload;
+          setActiveAlert(alert);
+          setIslandState((prev) => (prev === 'expanded' ? 'expanded' : 'alert'));
+
+          const timeout = setTimeout(() => {
+            setActiveAlert((curr) => (curr?.id === alert.id ? null : curr));
+            setIslandState((prev) => (prev === 'alert' ? 'idle' : prev));
+          }, alert.durationMs || 3500);
+
+          return () => clearTimeout(timeout);
+        }).then((u) => {
+          unlisten = u;
+        });
+      });
+    }
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, []);
+
+  // Real-time Media & Hardware Telemetry Polling
+  useEffect(() => {
+    const pollRealtime = async () => {
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          // Media state
+          const media = await invoke<any>('get_media_state');
+          if (media) {
+            setMediaPlaying({
+              isPlaying: media.is_playing,
+              title: media.title,
+              artist: media.artist,
+            });
+          }
+          // Hardware metrics
+          const metrics = await invoke<any>('get_system_metrics');
+          if (metrics) {
+            setBatteryInfo({
+              percent: metrics.battery_percent ?? 88,
+              charging: metrics.battery_charging,
+            });
+          }
+        } catch {}
+      }
+    };
+    pollRealtime();
+    const interval = setInterval(pollRealtime, 1500);
+    return () => clearInterval(interval);
   }, []);
 
   // Global Ctrl+K listener to trigger Command Palette (Feature 46)
@@ -69,7 +141,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     return null;
   }
 
-  // Mouse Enter: activate pointer events on window
+  // Mouse Enter: activate pointer events on window & smoothly extend
   const handleMouseEnter = async () => {
     if (leaveTimerRef.current) {
       clearTimeout(leaveTimerRef.current);
@@ -92,18 +164,58 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
   const getThemeClasses = () => {
     switch (settings.theme) {
       case 'acrylic':
-        return 'bg-zinc-950/80 backdrop-blur-2xl border-white/20 shadow-[0_16px_40px_rgba(0,0,0,0.6)]';
+        return 'bg-zinc-950/85 backdrop-blur-2xl border-white/20';
       case 'midnight':
-        return 'bg-[#080d1a]/95 backdrop-blur-2xl border-sky-500/30 shadow-[0_16px_40px_rgba(8,13,26,0.8)]';
+        return 'bg-[#080d1a]/95 backdrop-blur-2xl border-sky-500/30';
       case 'light':
-        return 'bg-white/95 backdrop-blur-2xl border-zinc-300 text-zinc-900 shadow-[0_16px_40px_rgba(0,0,0,0.15)]';
+        return 'bg-white/95 backdrop-blur-2xl border-zinc-300 text-zinc-900';
       case 'oled':
       default:
-        return 'bg-black border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.8)]';
+        return 'bg-black border-white/15';
     }
   };
 
-  // Animation variants with tuned spring physics
+  // Alert icon resolver
+  const getAlertIcon = (iconType: string) => {
+    switch (iconType) {
+      case 'Zap':
+      case 'charging':
+        return <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400/40" />;
+      case 'Battery':
+      case 'battery':
+        return <Battery className="w-3.5 h-3.5 text-emerald-400" />;
+      case 'ClipboardCheck':
+      case 'clipboard':
+        return <CheckCheck className="w-3.5 h-3.5 text-sky-400" />;
+      case 'AlertTriangle':
+        return <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />;
+      case 'Volume2':
+      case 'volume':
+        return <Volume2 className="w-3.5 h-3.5 text-cyan-400" />;
+      case 'Music':
+      case 'media':
+        return <Music className="w-3.5 h-3.5 text-purple-400" />;
+      default:
+        return <Bell className="w-3.5 h-3.5 text-sky-400" />;
+    }
+  };
+
+  const getAlertBg = (type: string) => {
+    switch (type) {
+      case 'charging':
+        return 'bg-amber-500/25 border border-amber-400/40 text-amber-300';
+      case 'battery':
+        return 'bg-emerald-500/25 border border-emerald-400/40 text-emerald-300';
+      case 'clipboard':
+        return 'bg-sky-500/25 border border-sky-400/40 text-sky-300';
+      case 'media':
+        return 'bg-purple-500/25 border border-purple-400/40 text-purple-300';
+      default:
+        return 'bg-white/10 border border-white/20 text-white';
+    }
+  };
+
+  // Animation variants with tuned spring physics (60 FPS liquid morphology)
   const springTransition = {
     type: 'spring' as const,
     stiffness: 450,
@@ -119,57 +231,129 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         onClick={() => {
-          if (islandState === 'idle') setIslandState('expanded');
+          if (islandState === 'idle' || islandState === 'alert') setIslandState('expanded');
         }}
         style={{
           borderRadius: islandState === 'expanded' ? 28 : settings.border_radius,
           marginTop: settings.offset_y,
         }}
-        className={`relative overflow-hidden cursor-pointer border transition-colors ${getThemeClasses()} ${
+        className={`relative group overflow-hidden cursor-pointer shadow-[0_8px_30px_rgba(0,0,0,0.8),0_0_20px_rgba(56,189,248,0.2)] hover:shadow-[0_12px_45px_rgba(0,0,0,0.9),0_0_35px_rgba(168,85,247,0.35)] transition-shadow ${
           islandState === 'expanded'
             ? 'w-[580px] h-[450px] cursor-default'
+            : islandState === 'alert'
+            ? 'w-[360px] h-[44px]'
             : islandState === 'status'
             ? 'w-[320px] h-[38px]'
             : `w-[${settings.notch_width}px] h-[${settings.notch_height}px]`
         }`}
       >
-        {/* State: IDLE CAPSULE */}
-        {islandState === 'idle' && (
-          <motion.div
-            key="idle"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="w-full h-full px-3.5 flex items-center justify-between text-white text-xs font-medium"
-            style={{ width: settings.notch_width, height: settings.notch_height }}
-          >
-            {/* Left: Cyan Status Dot & Logo */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
-              </span>
-              <span className="font-semibold text-[11px] tracking-wide text-white/90">REA</span>
-            </div>
+        {/* Continuous Moving Radiant Glowing Light Beam */}
+        <div className="absolute -inset-[2px] rounded-[inherit] overflow-hidden pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity">
+          <div className="absolute inset-[-150%] animate-border-beam bg-[conic-gradient(from_0deg,#38bdf8_0deg,#a855f7_90deg,#ec4899_180deg,#10b981_270deg,#38bdf8_360deg)] opacity-70 blur-[1px]" />
+        </div>
 
-            {/* Middle: Subtle Time */}
-            <div className="flex items-center gap-1 font-mono text-[11px] text-white/70">
-              <Clock className="w-3 h-3 text-white/40" />
-              <span>
-                {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            </div>
+        {/* Inner Mask matching theme background */}
+        <div className={`absolute inset-[1.5px] rounded-[inherit] ${getThemeClasses()} pointer-events-none`} />
 
-            {/* Right: Battery */}
-            <div className="flex items-center gap-1 text-[10px] text-emerald-400 font-medium shrink-0">
-              <Battery className="w-3.5 h-3.5" />
-              <span>88%</span>
-            </div>
-          </motion.div>
-        )}
+        {/* Dynamic Content Layers */}
+        <div className="relative z-10 w-full h-full">
+          {/* State: REAL-TIME NOTIFICATION ALERT */}
+          {islandState === 'alert' && activeAlert && (
+            <motion.div
+              key="alert"
+              initial={{ opacity: 0, scale: 0.92, y: -2 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: -2 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+              className="w-full h-full px-3.5 flex items-center justify-between text-white text-xs"
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <div className={`p-1.5 rounded-full ${getAlertBg(activeAlert.type)} shrink-0`}>
+                  {getAlertIcon(activeAlert.icon || activeAlert.type)}
+                </div>
+                <div className="truncate">
+                  <div className="font-semibold text-[11px] text-white/95 leading-tight">{activeAlert.title}</div>
+                  <div className="text-[10px] text-white/60 truncate">{activeAlert.subtitle}</div>
+                </div>
+              </div>
 
-        {/* State: EXPANDED DASHBOARD */}
-        {islandState === 'expanded' && (
+              <div className="flex items-center gap-1.5 shrink-0 pl-2">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
+                </span>
+                <span className="text-[10px] font-mono text-sky-400 font-medium">REA</span>
+              </div>
+            </motion.div>
+          )}
+
+          {/* State: IDLE CAPSULE (Shows standard or Now-Playing media) */}
+          {islandState === 'idle' && (
+            <motion.div
+              key="idle"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="w-full h-full px-3.5 flex items-center justify-between text-white text-xs font-medium"
+              style={{ width: settings.notch_width, height: settings.notch_height }}
+            >
+              {mediaPlaying.isPlaying ? (
+                /* Dynamic Island Now-Playing Mode */
+                <div className="w-full flex items-center justify-between gap-2 truncate">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="w-4 h-4 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center animate-[spin_4s_linear_infinite]">
+                      <Music className="w-2.5 h-2.5 text-emerald-400" />
+                    </div>
+                  </div>
+
+                  <div className="truncate text-center text-[10px] text-white/90 font-medium px-1">
+                    {mediaPlaying.title}
+                  </div>
+
+                  {/* 4-bar dynamic audio equalizer */}
+                  <div className="flex items-end gap-0.5 h-3 shrink-0">
+                    <span className="w-0.5 bg-emerald-400 rounded-full animate-wave-1" />
+                    <span className="w-0.5 bg-sky-400 rounded-full animate-wave-2" />
+                    <span className="w-0.5 bg-purple-400 rounded-full animate-wave-3" />
+                    <span className="w-0.5 bg-emerald-400 rounded-full animate-wave-4" />
+                  </div>
+                </div>
+              ) : (
+                /* Dynamic Island Telemetry Mode */
+                <>
+                  {/* Left: Cyan Status Dot & Logo */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
+                    </span>
+                    <span className="font-semibold text-[11px] tracking-wide text-white/90">REA</span>
+                  </div>
+
+                  {/* Middle: Subtle Time */}
+                  <div className="flex items-center gap-1 font-mono text-[11px] text-white/70">
+                    <Clock className="w-3 h-3 text-white/40" />
+                    <span>
+                      {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+
+                  {/* Right: Live Battery & Charging Status */}
+                  <div className={`flex items-center gap-1 text-[10px] font-medium shrink-0 ${batteryInfo.charging ? 'text-amber-400' : 'text-emerald-400'}`}>
+                    {batteryInfo.charging ? (
+                      <Zap className="w-3 h-3 text-amber-400 fill-amber-400/50" />
+                    ) : (
+                      <Battery className="w-3.5 h-3.5 text-emerald-400" />
+                    )}
+                    <span>{batteryInfo.percent}%</span>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          )}
+
+          {/* State: EXPANDED DASHBOARD */}
+          {islandState === 'expanded' && (
           <motion.div
             key="expanded"
             initial={{ opacity: 0, scale: 0.96 }}
@@ -419,6 +603,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
             </div>
           </motion.div>
         )}
+        </div>
       </motion.div>
     </div>
   );

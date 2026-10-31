@@ -1,8 +1,46 @@
 export type Theme = 'oled' | 'acrylic' | 'light' | 'midnight';
 
-export type IslandState = 'idle' | 'status' | 'expanded';
+export type IslandState = 'idle' | 'status' | 'alert' | 'expanded';
 
 export type TabType = 'home' | 'launcher' | 'system' | 'utilities' | 'media' | 'notes' | 'ai' | 'connect' | 'settings';
+
+export interface IslandAlert {
+  id: string;
+  type: 'battery' | 'charging' | 'media' | 'clipboard' | 'timer' | 'volume' | 'wifi' | 'general';
+  title: string;
+  subtitle: string;
+  icon?: string;
+  durationMs?: number;
+}
+
+export interface ProcessItem {
+  pid: number;
+  name: string;
+  cpu_usage: number;
+  memory_bytes: number;
+}
+
+export interface DiskItem {
+  name: string;
+  mount_point: string;
+  total_bytes: number;
+  available_bytes: number;
+}
+
+export interface SystemMetrics {
+  cpu_usage: number;
+  cpu_cores: number;
+  cpu_freq_mhz: number;
+  cpu_temp_celsius: number | null;
+  ram_used_bytes: number;
+  ram_total_bytes: number;
+  disks: DiskItem[];
+  net_rx_speed: number;
+  net_tx_speed: number;
+  battery_percent: number | null;
+  battery_charging: boolean;
+  top_processes: ProcessItem[];
+}
 
 export interface AppSettings {
   theme: Theme;

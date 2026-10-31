@@ -4,3 +4,7 @@ src-tauri/target/
 .DS_Store
 Thumbs.db
 *.log
+*.exe
+*.msi
+bin/
+

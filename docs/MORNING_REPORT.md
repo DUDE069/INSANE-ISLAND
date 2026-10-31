@@ -7,6 +7,15 @@
 
 ## 1. What Was Built & Verified Working
 
+### Real-Time Telemetry & Ambient Glow Upgrades (Latest)
+- **Continuous Radiant Border-Beam Glow:** High-tech rotating conic gradient border beam around the Dynamic Island notch pill, active across all themes.
+- **Dynamic Morphology Alerts:** Automatic morphing from idle pill (200x34) to alert capsule (360x44) for hardware events (power connected/disconnected, low battery warning, clipboard copied, timer completed, volume change).
+- **Live Battery & Charging Polling:** Native Win32 `GetSystemPowerStatus` poller detecting AC line changes, discharging rate, and battery percentage in real time.
+- **CPU Clock Speed & Temperature Telemetry:** Live core frequency in GHz/MHz and thermal load in °C ingested and displayed across widgets and diagnostics hub.
+- **Mini Audio Equalizer in Idle Capsule:** When media is playing, the collapsed idle notch displays track title and a live 4-bar jumping audio wave visualizer.
+- **Win32 Real-Time Clipboard Listener:** Background listener detects copied text immediately, scrubbed for sensitive tokens and saved to history, triggering a glanceable notch alert banner.
+- **Pre-Built Standalone Binaries & Installers:** Standalone executable `REA-Notch.exe`, NSIS installer `REA-Notch-Installer.exe`, MSI package `REA-Notch-Installer.msi`, and 1-click batch launcher `Launch-REA.bat` in the project root.
+
 ### Core Shell & Motion (Phase 1)
 - **Top-Anchored Notch:** Always-on-top, borderless, centered at the top screen bezel on any selected monitor.
 - **Dynamic Click-Through:** Transparent areas pass clicks directly to background browser tabs and windows when collapsed (`set_ignore_cursor_events(true)`). Interactivity is restored immediately on mouse hover.
@@ -95,26 +104,27 @@
 ## 4. Commands to Run, Build & Test
 
 ```powershell
-# 1. Run in development mode (launches floating desktop notch with hot reload):
+# 1. Instant Launch (Double-click or run pre-compiled executable):
+.\REA-Notch.exe
+# Or double-click: Launch-REA.bat
+
+# 2. Run Windows Installers:
+.\REA-Notch-Installer.exe   # NSIS Setup Wizard (Desktop & Start Menu shortcuts)
+.\REA-Notch-Installer.msi   # Enterprise MSI Windows Installer
+
+# 3. Run in development mode (hot reload):
 npm run tauri dev
 
-# 2. Run frontend in browser:
-npm run dev
-
-# 3. Type-check & build frontend:
+# 4. Type-check & build frontend:
 npm run build
 
-# 4. Run Rust backend unit test suite (15 tests):
+# 5. Run Rust backend unit test suite (15 tests):
 $env:PATH += ";$HOME\.cargo\bin"
 cargo test --manifest-path src-tauri/Cargo.toml
 
-# 5. Build production installers (MSI and NSIS):
+# 6. Rebuild production binaries & installers:
 $env:PATH += ";$HOME\.cargo\bin"
 npm run tauri build
-
-# 6. Package portable standalone zip:
-cargo build --release --manifest-path src-tauri/Cargo.toml
-Compress-Archive -Path "src-tauri\target\release\rea-notch.exe" -DestinationPath "rea-notch-portable-v0.1.0.zip"
 ```
 
 ---

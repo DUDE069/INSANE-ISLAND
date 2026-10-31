@@ -298,6 +298,40 @@ fn install_verified_update(
     state.updater.stage_and_install(user_approved, &target_version)
 }
 
+#[cfg(target_os = "windows")]
+fn get_windows_clipboard_text() -> Option<String> {
+    use windows::Win32::Foundation::{HGLOBAL, HWND};
+    use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
+    use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+
+    unsafe {
+        if OpenClipboard(HWND(std::ptr::null_mut())).is_ok() {
+            // CF_UNICODETEXT = 13
+            let handle = GetClipboardData(13);
+            let mut result = None;
+            if let Ok(h) = handle {
+                if !h.0.is_null() {
+                    let ptr = GlobalLock(HGLOBAL(h.0));
+                    if !ptr.is_null() {
+                        let wide = std::slice::from_raw_parts(ptr as *const u16, 65536);
+                        let len = wide.iter().position(|&c| c == 0).unwrap_or(wide.len());
+                        result = Some(String::from_utf16_lossy(&wide[..len]));
+                        let _ = GlobalUnlock(HGLOBAL(h.0));
+                    }
+                }
+            }
+            let _ = CloseClipboard();
+            return result;
+        }
+    }
+    None
+}
+
+#[cfg(not(target_os = "windows"))]
+fn get_windows_clipboard_text() -> Option<String> {
+    None
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
@@ -340,7 +374,7 @@ pub fn run() {
             app.manage(AppState {
                 settings: settings_mgr,
                 plugins: plugin_host,
-                clipboard: clipboard_mgr,
+                clipboard: clipboard_mgr.clone(),
                 notes: notes_mgr,
                 system: system_poller,
                 media: media_manager,
@@ -372,6 +406,84 @@ pub fn run() {
                             if is_fs != last_fullscreen {
                                 last_fullscreen = is_fs;
                                 let _ = window_clone.emit("fullscreen-changed", is_fs);
+                            }
+                        }
+                    }
+                });
+
+                // Real-Time Hardware Battery/Charging & Clipboard Alert Watcher thread
+                let window_events = window.clone();
+                let clip_mgr_events = clipboard_mgr.clone();
+                std::thread::spawn(move || {
+                    let mut last_clipboard_text = String::new();
+                    let mut last_charging: Option<bool> = None;
+                    let mut last_battery: Option<u8> = None;
+
+                    loop {
+                        std::thread::sleep(Duration::from_millis(750));
+
+                        // 1. Detect Real-Time Battery & Charging State Changes
+                        let (bat_pct, is_charging) = SystemPoller::query_battery();
+                        if let Some(prev_charging) = last_charging {
+                            if prev_charging != is_charging {
+                                last_charging = Some(is_charging);
+                                let _ = window_events.emit("island-alert", serde_json::json!({
+                                    "id": format!("charge-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()),
+                                    "type": if is_charging { "charging" } else { "battery" },
+                                    "title": if is_charging { "Power Connected" } else { "Running on Battery" },
+                                    "subtitle": format!("{}% · {}", bat_pct.unwrap_or(100), if is_charging { "AC Line Charging" } else { "Discharging" }),
+                                    "icon": if is_charging { "Zap" } else { "Battery" },
+                                    "durationMs": 3500
+                                }));
+                            }
+                        } else {
+                            last_charging = Some(is_charging);
+                        }
+
+                        if let Some(prev_bat) = last_battery {
+                            if bat_pct != Some(prev_bat) {
+                                last_battery = bat_pct;
+                                if let Some(pct) = bat_pct {
+                                    if pct <= 20 && !is_charging {
+                                        let _ = window_events.emit("island-alert", serde_json::json!({
+                                            "id": "low-battery",
+                                            "type": "battery",
+                                            "title": "Low Battery Warning",
+                                            "subtitle": format!("Battery at {}%. Please connect charger.", pct),
+                                            "icon": "AlertTriangle",
+                                            "durationMs": 4000
+                                        }));
+                                    }
+                                }
+                            }
+                        } else {
+                            last_battery = bat_pct;
+                        }
+
+                        // 2. Real-Time Clipboard Poller
+                        #[cfg(target_os = "windows")]
+                        {
+                            if let Some(text) = get_windows_clipboard_text() {
+                                let trimmed = text.trim();
+                                if !trimmed.is_empty() && trimmed != last_clipboard_text {
+                                    last_clipboard_text = trimmed.to_string();
+                                    if let Ok(Some(_)) = clip_mgr_events.add_entry(trimmed) {
+                                        let preview = if trimmed.chars().count() > 36 {
+                                            format!("{}...", trimmed.chars().take(36).collect::<String>())
+                                        } else {
+                                            trimmed.to_string()
+                                        };
+                                        let _ = window_events.emit("island-alert", serde_json::json!({
+                                            "id": format!("clip-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()),
+                                            "type": "clipboard",
+                                            "title": "Copied to Clipboard",
+                                            "subtitle": preview,
+                                            "icon": "ClipboardCheck",
+                                            "durationMs": 2800
+                                        }));
+                                        let _ = window_events.emit("clipboard-refresh", ());
+                                    }
+                                }
                             }
                         }
                     }

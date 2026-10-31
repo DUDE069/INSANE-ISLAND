@@ -10,7 +10,9 @@ import {
   VolumeX, 
   Zap,
   ArrowUp,
-  ArrowDown
+  ArrowDown,
+  Thermometer,
+  Gauge
 } from 'lucide-react';
 
 interface ProcessItem {
@@ -30,6 +32,8 @@ interface DiskItem {
 interface SystemMetrics {
   cpu_usage: number;
   cpu_cores: number;
+  cpu_freq_mhz: number;
+  cpu_temp_celsius: number | null;
   ram_used_bytes: number;
   ram_total_bytes: number;
   disks: DiskItem[];
@@ -48,6 +52,8 @@ export const SystemMonitorHub: FC<SystemMonitorHubProps> = ({ minimalMode = fals
   const [metrics, setMetrics] = useState<SystemMetrics>({
     cpu_usage: 18.4,
     cpu_cores: 16,
+    cpu_freq_mhz: 2800,
+    cpu_temp_celsius: 44.5,
     ram_used_bytes: 6.8 * 1024 * 1024 * 1024,
     ram_total_bytes: 16 * 1024 * 1024 * 1024,
     disks: [
@@ -203,7 +209,17 @@ export const SystemMonitorHub: FC<SystemMonitorHubProps> = ({ minimalMode = fals
             <span className="text-2xl font-bold font-mono text-emerald-400">
               {metrics.cpu_usage.toFixed(1)}%
             </span>
-            <span className="text-[10px] text-white/50">Frequency: Normal</span>
+            <div className="flex items-center gap-1.5 text-[10px] text-white/60">
+              <span className="flex items-center gap-0.5">
+                <Gauge className="w-3 h-3 text-sky-400" />
+                {(metrics.cpu_freq_mhz / 1000).toFixed(2)} GHz
+              </span>
+              <span>·</span>
+              <span className="flex items-center gap-0.5 text-amber-300">
+                <Thermometer className="w-3 h-3 text-amber-400" />
+                {Math.round(metrics.cpu_temp_celsius || 42)}°C
+              </span>
+            </div>
           </div>
 
           <div className="w-full bg-white/10 h-1.5 rounded-full mt-2 overflow-hidden">

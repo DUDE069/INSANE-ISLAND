@@ -73,6 +73,18 @@ REA is structured into 7 dedicated modules accessible via fluid animations:
 
 ---
 
+## 🚀 Instant Launch (Pre-Built Binaries)
+
+REA Notch is pre-compiled and ready to run immediately:
+
+- **Standalone Portable App:** Double-click [`REA-Notch.exe`](file:///D:/dynamic%20island/REA-Notch.exe) or run [`Launch-REA.bat`](file:///D:/dynamic%20island/Launch-REA.bat).
+- **Windows Setup Wizard (NSIS):** Run [`REA-Notch-Installer.exe`](file:///D:/dynamic%20island/REA-Notch-Installer.exe) to install with Start Menu and Desktop shortcuts.
+- **Enterprise Windows Installer (MSI):** Run [`REA-Notch-Installer.msi`](file:///D:/dynamic%20island/REA-Notch-Installer.msi).
+
+All binaries are located directly in the root directory and in the `bin/` directory.
+
+---
+
 ## 🚀 Setup & Running
 
 ### 1. Clone & Install Dependencies
