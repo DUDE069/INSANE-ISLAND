@@ -42,8 +42,9 @@ impl MediaManager {
                 let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
 
                 loop {
-                    std::thread::sleep(std::time::Duration::from_millis(1500));
-                    if let Some(real_info) = Self::query_real_session() {
+                    std::thread::sleep(std::time::Duration::from_millis(1200));
+                    let media_info = Self::query_real_session().or_else(Self::scan_browser_media_title);
+                    if let Some(real_info) = media_info {
                         if let Ok(mut session) = session_clone.lock() {
                             *session = real_info;
                         }
@@ -70,7 +71,28 @@ impl MediaManager {
         use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager;
 
         let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?.get().ok()?;
-        manager.GetCurrentSession().ok()
+        if let Ok(curr) = manager.GetCurrentSession() {
+            return Some(curr);
+        }
+        if let Ok(sessions) = manager.GetSessions() {
+            let mut fallback = None;
+            for session in &sessions {
+                if let Ok(playback) = session.GetPlaybackInfo() {
+                    if let Ok(status) = playback.PlaybackStatus() {
+                        if status == windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing {
+                            return Some(session.clone());
+                        }
+                    }
+                }
+                if fallback.is_none() {
+                    fallback = Some(session.clone());
+                }
+            }
+            if let Some(f) = fallback {
+                return Some(f);
+            }
+        }
+        None
     }
 
     #[cfg(target_os = "windows")]
@@ -137,6 +159,117 @@ impl MediaManager {
 
     #[cfg(not(target_os = "windows"))]
     fn query_real_session() -> Option<MediaSessionInfo> {
+        None
+    }
+
+    #[cfg(target_os = "windows")]
+    fn scan_browser_media_title() -> Option<MediaSessionInfo> {
+        use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, IsWindowVisible};
+
+        struct MatchData {
+            title: String,
+            artist: String,
+            source: String,
+        }
+
+        unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+            if !IsWindowVisible(hwnd).as_bool() {
+                return BOOL(1);
+            }
+
+            let mut buf = [0u16; 512];
+            let len = GetWindowTextW(hwnd, &mut buf);
+            if len > 0 {
+                let win_title = String::from_utf16_lossy(&buf[..len as usize]);
+
+                // 1. YouTube Detection in any browser (Chrome, Edge, Brave, Firefox)
+                if win_title.contains(" - YouTube") {
+                    let parts: Vec<&str> = win_title.split(" - YouTube").collect();
+                    if let Some(first) = parts.first() {
+                        let clean_title = first.trim().to_string();
+                        if !clean_title.is_empty() {
+                            let source = if win_title.contains("Google Chrome") {
+                                "Google Chrome".to_string()
+                            } else if win_title.contains("Microsoft Edge") {
+                                "Microsoft Edge".to_string()
+                            } else if win_title.contains("Brave") {
+                                "Brave".to_string()
+                            } else {
+                                "YouTube".to_string()
+                            };
+
+                            let match_ptr = lparam.0 as *mut Option<MatchData>;
+                            *match_ptr = Some(MatchData {
+                                title: clean_title,
+                                artist: "YouTube".to_string(),
+                                source,
+                            });
+                            return BOOL(0);
+                        }
+                    }
+                }
+
+                // 2. Instagram Reels / Video Tabs
+                if win_title.contains("Instagram") && !win_title.starts_with("Instagram -") && win_title != "Instagram" {
+                    let clean_title = win_title
+                        .replace(" - Google Chrome", "")
+                        .replace(" - Microsoft Edge", "")
+                        .replace(" - Brave", "")
+                        .trim()
+                        .to_string();
+                    if !clean_title.is_empty() {
+                        let match_ptr = lparam.0 as *mut Option<MatchData>;
+                        *match_ptr = Some(MatchData {
+                            title: clean_title,
+                            artist: "Instagram".to_string(),
+                            source: "Instagram".to_string(),
+                        });
+                        return BOOL(0);
+                    }
+                }
+
+                // 3. Spotify Desktop Window Title
+                if win_title.starts_with("Spotify") && win_title.contains(" - ") {
+                    let parts: Vec<&str> = win_title.splitn(2, " - ").collect();
+                    if parts.len() == 2 {
+                        let match_ptr = lparam.0 as *mut Option<MatchData>;
+                        *match_ptr = Some(MatchData {
+                            title: parts[1].trim().to_string(),
+                            artist: "Spotify".to_string(),
+                            source: "Spotify".to_string(),
+                        });
+                        return BOOL(0);
+                    }
+                }
+            }
+            BOOL(1)
+        }
+
+        let mut found: Option<MatchData> = None;
+        unsafe {
+            let _ = EnumWindows(Some(enum_proc), LPARAM(&mut found as *mut _ as isize));
+        }
+
+        found.map(|m| MediaSessionInfo {
+            title: m.title,
+            artist: m.artist,
+            album: String::new(),
+            is_playing: true,
+            position_secs: 0,
+            duration_secs: 240,
+            source_app: m.source,
+            available_sources: vec![
+                "YouTube".to_string(),
+                "Spotify".to_string(),
+                "Google Chrome".to_string(),
+                "Instagram".to_string(),
+            ],
+        })
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    fn scan_browser_media_title() -> Option<MediaSessionInfo> {
         None
     }
 

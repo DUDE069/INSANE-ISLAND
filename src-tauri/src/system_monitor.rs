@@ -31,6 +31,7 @@ pub struct SystemMetrics {
     pub net_tx_speed: u64, // bytes/sec
     pub battery_percent: Option<u8>,
     pub battery_charging: bool,
+    pub battery_plugged: bool,
     pub top_processes: Vec<ProcessItem>,
     pub master_volume: u8,
     pub is_muted: bool,
@@ -117,7 +118,7 @@ impl SystemPoller {
         }
 
         // Battery via Win32 API
-        let (battery_percent, battery_charging) = Self::query_battery();
+        let (battery_percent, battery_charging, battery_plugged) = Self::query_battery();
 
         // Real Windows WASAPI Master Audio Endpoint Volume
         let (master_volume, is_muted) = Self::query_volume();
@@ -149,6 +150,7 @@ impl SystemPoller {
             net_tx_speed: total_tx,
             battery_percent,
             battery_charging,
+            battery_plugged,
             top_processes: procs,
             master_volume,
             is_muted,
@@ -337,7 +339,7 @@ impl SystemPoller {
     }
 
     #[cfg(target_os = "windows")]
-    pub fn query_battery() -> (Option<u8>, bool) {
+    pub fn query_battery() -> (Option<u8>, bool, bool) {
         use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
         let mut status = SYSTEM_POWER_STATUS::default();
         unsafe {
@@ -347,16 +349,17 @@ impl SystemPoller {
                 } else {
                     None
                 };
-                let charging = status.ACLineStatus == 1;
-                return (percent, charging);
+                let plugged = status.ACLineStatus == 1;
+                let charging = plugged && ((status.BatteryFlag & 8) != 0 || percent.unwrap_or(100) < 95);
+                return (percent, charging, plugged);
             }
         }
-        (None, false)
+        (None, false, false)
     }
 
     #[cfg(not(target_os = "windows"))]
-    pub fn query_battery() -> (Option<u8>, bool) {
-        (Some(88), true)
+    pub fn query_battery() -> (Option<u8>, bool, bool) {
+        (Some(88), true, true)
     }
 }
 

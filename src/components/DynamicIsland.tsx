@@ -64,9 +64,10 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     artist: '',
     source: '',
   });
-  const [batteryInfo, setBatteryInfo] = useState<{ percent: number; charging: boolean }>({
+  const [batteryInfo, setBatteryInfo] = useState<{ percent: number; charging: boolean; plugged?: boolean }>({
     percent: 98,
     charging: true,
+    plugged: true,
   });
   const leaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -145,6 +146,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
             setBatteryInfo({
               percent: metrics.battery_percent ?? 98,
               charging: metrics.battery_charging,
+              plugged: metrics.battery_plugged,
             });
           }
         } catch {}
@@ -327,7 +329,9 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
   };
 
   const earSize = 12;
-  const cornerRadius = 14;
+  const cornerRadius = settings.border_radius || 14;
+  const neonThickness = settings.neon_thickness || 1.8;
+  const glowIntensity = settings.neon_glow_intensity || 3.0;
   const currentWidth =
     islandState === 'expanded'
       ? 580
@@ -373,9 +377,9 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
               : islandState === 'popover'
               ? 22
               : isBezel
-              ? '0 0 16px 16px'
-              : settings.border_radius,
-          marginTop: isBezel && (islandState === 'idle' || islandState === 'dock') ? 0 : settings.offset_y,
+              ? `0 0 ${cornerRadius}px ${cornerRadius}px`
+              : cornerRadius,
+          marginTop: (islandState === 'idle' || islandState === 'dock') ? (settings.offset_y ?? 0) : 0,
           width: currentWidth,
           height: currentHeight,
         }}
@@ -383,7 +387,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
           isBezelMode ? 'bg-transparent' : 'shadow-[0_8px_30px_rgba(0,0,0,0.8)]'
         } ${islandState === 'expanded' || islandState === 'popover' ? 'cursor-default' : ''}`}
       >
-        {/* Unified Laptop Bezel Blend + Continuous Neon Border Glow */}
+        {/* Unified Laptop Bezel Blend + Continuous Animated Neon Border Glow */}
         {isBezelMode ? (
           <svg
             className="absolute -left-3 top-0 pointer-events-none overflow-visible z-0"
@@ -393,6 +397,10 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
           >
             <defs>
               <linearGradient id="bezel-neon-glow" x1="0%" y1="0%" x2="100%" y2="0%">
+                <animate attributeName="x1" values="0%;100%;0%" dur="4s" repeatCount="indefinite" />
+                <animate attributeName="x2" values="100%;0%;100%" dur="4s" repeatCount="indefinite" />
+                <animate attributeName="y1" values="0%;100%;0%" dur="6s" repeatCount="indefinite" />
+                <animate attributeName="y2" values="100%;0%;100%" dur="6s" repeatCount="indefinite" />
                 {settings.border_glow === 'emerald' ? (
                   <>
                     <stop offset="0%" stopColor="#10b981" />
@@ -437,16 +445,16 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
             {/* Pitch Black OLED Body filling notch + ears in ONE unified seamless shape */}
             <path d={bezelBodyPath} fill="#050507" />
 
-            {/* Neon Ambient Outer Glow (soft blurred line along ears and bottom) */}
+            {/* Neon Ambient Outer Glow (soft blurred dynamic gradient along ears and bottom) */}
             {settings.border_glow !== 'off' && (
               <path
                 d={bezelBorderPath}
                 fill="none"
                 stroke="url(#bezel-neon-glow)"
-                strokeWidth="3.5"
+                strokeWidth={neonThickness * 2.2}
                 strokeLinecap="round"
-                opacity="0.6"
-                className="blur-[2px]"
+                opacity="0.75"
+                style={{ filter: `blur(${glowIntensity}px)` }}
               />
             )}
 
@@ -456,7 +464,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                 d={bezelBorderPath}
                 fill="none"
                 stroke="url(#bezel-neon-glow)"
-                strokeWidth="1.5"
+                strokeWidth={neonThickness}
                 strokeLinecap="round"
                 opacity="0.95"
               />
@@ -533,14 +541,28 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                 </div>
               )}
 
-              {/* Right: Green charging bolt + Battery capsule with fill + percentage number matching Image 1 */}
+              {/* Right: Green charging bolt (blinking when actively charging, static cyan when on bypass AC power, hidden when on battery) + Battery capsule with fill + percentage number matching Image 1 */}
               <div className="flex items-center gap-1.5 text-[11px] font-mono text-white/90 shrink-0">
-                {batteryInfo.charging && (
-                  <Zap className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 animate-pulse" />
-                )}
+                {batteryInfo.charging ? (
+                  <span title="Actively Charging">
+                    <Zap className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 animate-pulse" />
+                  </span>
+                ) : batteryInfo.plugged ? (
+                  <span title="Smart Bypass AC Power (Plugged In)">
+                    <Zap className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400" />
+                  </span>
+                ) : null}
                 <div className="relative w-5 h-2.5 rounded-[3px] border border-white/50 p-[1px] flex items-center">
                   <div
-                    className={`h-full rounded-[1px] ${batteryInfo.percent > 20 ? 'bg-emerald-400' : 'bg-rose-500'}`}
+                    className={`h-full rounded-[1px] ${
+                      batteryInfo.charging
+                        ? 'bg-emerald-400'
+                        : batteryInfo.plugged
+                        ? 'bg-cyan-400'
+                        : batteryInfo.percent > 20
+                        ? 'bg-emerald-400'
+                        : 'bg-rose-500'
+                    }`}
                     style={{ width: `${Math.min(Math.max(batteryInfo.percent, 10), 100)}%` }}
                   />
                   <div className="absolute -right-[3px] top-[2px] w-[2px] h-[4px] bg-white/50 rounded-r-[1px]" />
@@ -623,7 +645,11 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
 
               {/* Right: Battery */}
               <div className="flex items-center gap-1 font-mono text-[11px] text-white/80 shrink-0">
-                {batteryInfo.charging && <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />}
+                {batteryInfo.charging ? (
+                  <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400 animate-pulse" />
+                ) : batteryInfo.plugged ? (
+                  <Zap className="w-3 h-3 text-cyan-400 fill-cyan-400" />
+                ) : null}
                 <span>{batteryInfo.percent}%</span>
               </div>
             </motion.div>
@@ -706,9 +732,22 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                   <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-white/90">
                     <span>{batteryInfo.percent}%</span>
                     <div className="relative w-4 h-2 rounded-[2px] border border-white/40 p-[0.5px]">
-                      <div className="h-full bg-emerald-400 rounded-[1px]" style={{ width: `${batteryInfo.percent}%` }} />
+                      <div
+                        className={`h-full rounded-[1px] ${
+                          batteryInfo.charging
+                            ? 'bg-emerald-400'
+                            : batteryInfo.plugged
+                            ? 'bg-cyan-400'
+                            : 'bg-emerald-400'
+                        }`}
+                        style={{ width: `${batteryInfo.percent}%` }}
+                      />
                     </div>
-                    {batteryInfo.charging && <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />}
+                    {batteryInfo.charging ? (
+                      <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400 animate-pulse" />
+                    ) : batteryInfo.plugged ? (
+                      <Zap className="w-3 h-3 text-cyan-400 fill-cyan-400" />
+                    ) : null}
                   </div>
 
                   <button

@@ -226,6 +226,21 @@ fn toggle_system_mute() -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn trigger_test_notification(app: AppHandle, app_name: String, title: String, message: String) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.emit("island-alert", serde_json::json!({
+            "id": format!("notif-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()),
+            "type": "notification",
+            "title": title,
+            "subtitle": message,
+            "icon": app_name,
+            "durationMs": 4000
+        }));
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn toggle_night_light(enable: bool) -> Result<bool, String> {
     SystemActionsManager::toggle_night_light(enable)
 }
@@ -456,7 +471,7 @@ pub fn run() {
                         }
 
                         // 2. Detect Real-Time Battery & Charging State Changes
-                        let (bat_pct, is_charging) = SystemPoller::query_battery();
+                        let (bat_pct, is_charging, _is_plugged) = SystemPoller::query_battery();
                         if let Some(prev_charging) = last_charging {
                             if prev_charging != is_charging {
                                 last_charging = Some(is_charging);
@@ -574,6 +589,7 @@ pub fn run() {
             toggle_system_mute,
             adjust_system_volume,
             toggle_night_light,
+            trigger_test_notification,
             get_ai_config,
             set_ai_credentials,
             query_ai,

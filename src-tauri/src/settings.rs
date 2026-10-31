@@ -10,6 +10,10 @@ pub struct AppSettings {
     pub notch_style: String,       // "bezel", "floating"
     #[serde(default = "default_border_glow")]
     pub border_glow: String,       // "rainbow", "cyan_purple", "emerald", "sunset", "electric_blue", "white", "off"
+    #[serde(default = "default_neon_thickness")]
+    pub neon_thickness: f32,       // default 1.8
+    #[serde(default = "default_neon_glow_intensity")]
+    pub neon_glow_intensity: f32,  // default 3.0
     pub monitor_index: usize,      // 0 for primary, 1..n for secondary
     pub notch_width: u32,          // default 220
     pub notch_height: u32,         // default 32
@@ -29,12 +33,22 @@ fn default_border_glow() -> String {
     "cyan_purple".to_string()
 }
 
+fn default_neon_thickness() -> f32 {
+    1.8
+}
+
+fn default_neon_glow_intensity() -> f32 {
+    3.0
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: "oled".to_string(),
             notch_style: "bezel".to_string(),
             border_glow: "cyan_purple".to_string(),
+            neon_thickness: 1.8,
+            neon_glow_intensity: 3.0,
             monitor_index: 0,
             notch_width: 220,
             notch_height: 32,

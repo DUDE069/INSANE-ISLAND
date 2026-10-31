@@ -41,6 +41,7 @@ interface SystemMetrics {
   net_tx_speed: number;
   battery_percent: number | null;
   battery_charging: boolean;
+  battery_plugged?: boolean;
   top_processes: ProcessItem[];
   master_volume?: number;
   is_muted?: boolean;

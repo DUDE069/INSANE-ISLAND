@@ -45,6 +45,7 @@ export interface SystemMetrics {
   net_tx_speed: number;
   battery_percent: number | null;
   battery_charging: boolean;
+  battery_plugged?: boolean;
   top_processes: ProcessItem[];
   master_volume?: number;
   is_muted?: boolean;
@@ -54,6 +55,8 @@ export interface AppSettings {
   theme: Theme;
   notch_style: NotchStyle;
   border_glow: BorderGlowStyle;
+  neon_thickness?: number;
+  neon_glow_intensity?: number;
   monitor_index: number;
   notch_width: number;
   notch_height: number;
