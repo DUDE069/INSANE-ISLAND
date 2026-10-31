@@ -2,7 +2,11 @@ export type Theme = 'oled' | 'acrylic' | 'light' | 'midnight';
 
 export type NotchStyle = 'bezel' | 'floating';
 
-export type BorderGlowStyle = 'rainbow' | 'cyan_purple' | 'emerald' | 'sunset' | 'electric_blue' | 'white' | 'off';
+export type BorderGlowStyle = 'rainbow' | 'cyan_purple' | 'emerald' | 'sunset' | 'electric_blue' | 'white' | 'custom' | 'off';
+
+export type NeonAnimation = 'orbit' | 'pulse' | 'wave' | 'chroma' | 'strobe' | 'static';
+
+export type NotchFontFamily = 'system' | 'mono' | 'orbitron' | 'inter' | 'serif';
 
 export type IslandState = 'idle' | 'dock' | 'popover' | 'alert' | 'expanded';
 
@@ -57,6 +61,18 @@ export interface AppSettings {
   border_glow: BorderGlowStyle;
   neon_thickness?: number;
   neon_glow_intensity?: number;
+  neon_animation?: NeonAnimation;
+  neon_speed?: number;
+  neon_primary_color?: string;
+  neon_secondary_color?: string;
+  font_family?: NotchFontFamily;
+  font_size?: number;
+  font_weight?: string;
+  show_seconds?: boolean;
+  show_battery_pct?: boolean;
+  show_brand_badge?: boolean;
+  show_equalizer?: boolean;
+  ear_size?: number;
   monitor_index: number;
   notch_width: number;
   notch_height: number;

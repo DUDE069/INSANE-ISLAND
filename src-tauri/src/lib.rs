@@ -427,7 +427,7 @@ pub fn run() {
                 std::thread::spawn(move || {
                     let mut last_fullscreen = false;
                     loop {
-                        std::thread::sleep(Duration::from_millis(1000));
+                        std::thread::sleep(Duration::from_millis(250));
                         let autohide_enabled = settings_clone.load_settings().fullscreen_autohide;
                         if autohide_enabled {
                             let is_fs = is_foreground_fullscreen(&window_clone);
@@ -435,6 +435,9 @@ pub fn run() {
                                 last_fullscreen = is_fs;
                                 let _ = window_clone.emit("fullscreen-changed", is_fs);
                             }
+                        } else if last_fullscreen {
+                            last_fullscreen = false;
+                            let _ = window_clone.emit("fullscreen-changed", false);
                         }
                     }
                 });

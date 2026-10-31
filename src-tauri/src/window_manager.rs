@@ -110,11 +110,11 @@ pub fn is_foreground_fullscreen(window: &WebviewWindow) -> bool {
             let mon_right = mon_pos.x + mon_size.width as i32;
             let mon_bottom = mon_pos.y + mon_size.height as i32;
 
-            // Tolerant match (within 2px for window borders)
-            let covers = fg_rect.left <= mon_left + 2
-                && fg_rect.top <= mon_top + 2
-                && fg_rect.right >= mon_right - 2
-                && fg_rect.bottom >= mon_bottom - 2;
+            // Tolerant match (within 8px for window drop-shadows, invisible resize borders, and DPI scaling)
+            let covers = fg_rect.left <= mon_left + 8
+                && fg_rect.top <= mon_top + 8
+                && fg_rect.right >= mon_right - 8
+                && fg_rect.bottom >= mon_bottom - 8;
 
             return covers;
         }

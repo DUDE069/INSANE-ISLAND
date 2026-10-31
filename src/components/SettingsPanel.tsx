@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { AppSettings, MonitorInfo, UpdateCheckResult, WipeReport } from '../types';
+import { AppSettings, MonitorInfo, UpdateCheckResult, WipeReport, NeonAnimation, NotchFontFamily } from '../types';
 import { ThemeSelector } from './ThemeSelector';
 import {
   Monitor,
@@ -21,6 +21,10 @@ import {
   PlayCircle,
   MessageSquare,
   Radio,
+  Type,
+  Activity,
+  Layers,
+  Wand2,
 } from 'lucide-react';
 
 interface SettingsPanelProps {
@@ -100,6 +104,24 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
   const neonThickness = settings.neon_thickness ?? 1.8;
   const neonGlowIntensity = settings.neon_glow_intensity ?? 3.0;
   const isBezel = (settings.notch_style || 'bezel') === 'bezel';
+  const neonAnim = settings.neon_animation || 'orbit';
+  const earSize = settings.ear_size ?? 12;
+
+  const getFontFamilyStyle = () => {
+    switch (settings.font_family) {
+      case 'system':
+        return '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      case 'orbitron':
+        return '"Orbitron", "Copperplate", "Arial Black", sans-serif';
+      case 'inter':
+        return '"Inter", -apple-system, sans-serif';
+      case 'serif':
+        return 'Georgia, Cambria, "Times New Roman", serif';
+      case 'mono':
+      default:
+        return '"SF Mono", "JetBrains Mono", Consolas, "Fira Code", monospace';
+    }
+  };
 
   return (
     <div className="space-y-4 text-xs text-white/80 p-1">
@@ -110,9 +132,14 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
             <Sparkles className="w-4 h-4 text-amber-400" />
             <span>Interactive Live Preview (Real-Time)</span>
           </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
-            {isBezel ? 'Bezel Blend' : 'Floating Island'}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase">
+              {neonAnim}
+            </span>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              {isBezel ? 'Bezel Blend' : 'Floating'}
+            </span>
+          </div>
         </div>
 
         {/* Mini Preview Stage */}
@@ -123,13 +150,15 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
           {/* Mini Notch */}
           <div
             style={{
-              marginTop: isBezel ? `${Math.min(settings.offset_y * 0.5, 20)}px` : `${Math.max(settings.offset_y * 0.5, 4)}px`,
-              width: `${Math.min(Math.max(settings.notch_width * 0.6, 120), 220)}px`,
-              height: `${Math.min(Math.max(settings.notch_height * 0.7, 20), 38)}px`,
-              borderRadius: isBezel ? `0 0 ${settings.border_radius * 0.7}px ${settings.border_radius * 0.7}px` : `${settings.border_radius * 0.7}px`,
+              marginTop: isBezel ? `${Math.min(settings.offset_y * 0.4, 20)}px` : `${Math.max(settings.offset_y * 0.4, 4)}px`,
+              width: `${Math.min(Math.max(settings.notch_width * 0.55, 120), 220)}px`,
+              height: `${Math.min(Math.max(settings.notch_height * 0.65, 20), 38)}px`,
+              borderRadius: isBezel ? `0 0 ${settings.border_radius * 0.6}px ${settings.border_radius * 0.6}px` : `${settings.border_radius * 0.6}px`,
               borderWidth: `${Math.max(neonThickness * 0.8, 1)}px`,
+              fontFamily: getFontFamilyStyle(),
+              borderColor: settings.border_glow === 'custom' ? (settings.neon_primary_color || '#00f0ff') : undefined,
             }}
-            className={`relative bg-[#050507] flex items-center justify-between px-3 text-[9px] font-mono transition-all duration-75 shadow-lg ${
+            className={`relative bg-[#050507] flex items-center justify-between px-3 text-[9px] transition-all duration-75 shadow-lg ${
               settings.border_glow === 'emerald'
                 ? 'border-emerald-400 shadow-emerald-500/40'
                 : settings.border_glow === 'rainbow'
@@ -140,38 +169,483 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
                 ? 'border-sky-400 shadow-blue-500/40'
                 : settings.border_glow === 'white'
                 ? 'border-white shadow-white/30'
+                : settings.border_glow === 'custom'
+                ? 'shadow-sky-500/40'
                 : settings.border_glow === 'off'
                 ? 'border-transparent shadow-none'
                 : 'border-cyan-400 shadow-purple-500/40'
             }`}
           >
-            <span className="text-white/80">12:00</span>
-            <span className="font-bold text-[8px] text-white/40 tracking-wider">INSANE</span>
+            <span className="text-white/80" style={{ fontSize: `${Math.max((settings.font_size || 11) - 2, 8)}px`, fontWeight: settings.font_weight || '600' }}>
+              {settings.show_seconds ? '12:00:45' : '12:00'}
+            </span>
+            {settings.show_brand_badge !== false && (
+              <span className="font-bold text-[8px] text-white/40 tracking-wider">INSANE</span>
+            )}
             <div className="flex items-center gap-1 text-emerald-400">
               <Zap className="w-2.5 h-2.5 fill-emerald-400" />
-              <span>98</span>
+              {settings.show_battery_pct !== false && <span>98</span>}
             </div>
           </div>
 
-          <div className="absolute bottom-1 text-[9px] text-white/40 font-mono">
-            W: {settings.notch_width}px · H: {settings.notch_height}px · R: {settings.border_radius}px · Top: {settings.offset_y}px · Glow: {neonThickness}px
+          <div className="absolute bottom-1 text-[8.5px] text-white/40 font-mono">
+            W:{settings.notch_width}px · H:{settings.notch_height}px · R:{settings.border_radius}px · Ears:{earSize}px · Top:{settings.offset_y}px
           </div>
         </div>
       </div>
 
-      {/* Section: Notification Animation & Triggers */}
+      {/* Extreme Personalization Section 1: Neon Glowing Animation Modes */}
+      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 font-medium text-white/90">
+            <Activity className="w-4 h-4 text-cyan-400" />
+            <span>Neon Light Animation Mode</span>
+          </div>
+          <span className="text-[10px] text-white/50">Fluid Visual FX</span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { id: 'orbit', name: 'Orbit Laser', desc: 'Perimeter circular laser travel' },
+            { id: 'pulse', name: 'Breathing Pulse', desc: 'Rhythmic radiant swell & fade' },
+            { id: 'wave', name: 'Audio Wave', desc: 'Dual-speed harmonic motion' },
+            { id: 'chroma', name: 'Chroma Cycle', desc: '360° rainbow hue rotation' },
+            { id: 'strobe', name: 'Cyber Strobe', desc: 'Futuristic digital micro-pulses' },
+            { id: 'static', name: 'Solid Beam', desc: 'Clean razor-sharp static glow' },
+          ].map((mode) => (
+            <button
+              key={mode.id}
+              onClick={() => onUpdateSettings({ neon_animation: mode.id as NeonAnimation })}
+              className={`p-2 rounded-xl text-left border transition ${
+                neonAnim === mode.id
+                  ? 'border-cyan-400 bg-cyan-500/20 text-white font-medium'
+                  : 'border-white/5 bg-black/30 text-white/60 hover:border-white/20'
+              }`}
+            >
+              <div className="font-semibold text-[11px] truncate">{mode.name}</div>
+              <div className="text-[9px] opacity-60 leading-tight truncate">{mode.desc}</div>
+            </button>
+          ))}
+        </div>
+
+        {/* Animation Speed Slider */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70">Animation Cycle Speed</span>
+            <span className="font-mono text-cyan-400 font-semibold">{settings.neon_speed ?? 3.5}s</span>
+          </div>
+          <input
+            type="range"
+            min="1.0"
+            max="8.0"
+            step="0.5"
+            value={settings.neon_speed ?? 3.5}
+            onChange={(e) => onUpdateSettings({ neon_speed: Number(e.target.value) })}
+            className="w-full accent-cyan-400 cursor-pointer"
+          />
+          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
+            <span>1.0s (Hyper / Fast)</span>
+            <span>3.5s (Balanced)</span>
+            <span>8.0s (Slow / Cinematic)</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Extreme Personalization Section 2: Border Glow & Custom Dual-Color Engine */}
+      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
+        <div className="flex items-center gap-2 font-medium text-white/90">
+          <Palette className="w-4 h-4 text-pink-400" />
+          <span>Glow Color Palettes & Custom Dual Gradient</span>
+        </div>
+
+        {/* Preset Palettes */}
+        <div className="grid grid-cols-4 gap-1.5">
+          {[
+            { id: 'cyan_purple', name: 'Neon Cyber', gradient: 'from-cyan-400 to-purple-600' },
+            { id: 'emerald', name: 'Matrix Acid', gradient: 'from-emerald-400 to-teal-500' },
+            { id: 'rainbow', name: 'Spectrum', gradient: 'from-sky-400 via-purple-500 to-pink-500' },
+            { id: 'sunset', name: 'Sunset Glow', gradient: 'from-orange-500 to-rose-500' },
+            { id: 'electric_blue', name: 'Electric', gradient: 'from-sky-400 to-blue-600' },
+            { id: 'white', name: 'Diamond', gradient: 'from-white to-zinc-400' },
+            { id: 'custom', name: 'Custom Dual', gradient: 'from-cyan-400 to-pink-500' },
+            { id: 'off', name: 'None (Clean)', gradient: 'from-zinc-800 to-zinc-900' },
+          ].map((glow) => (
+            <button
+              key={glow.id}
+              onClick={() => onUpdateSettings({ border_glow: glow.id as any })}
+              className={`py-1.5 px-2 rounded-xl text-[10px] flex items-center gap-1.5 border transition ${
+                (settings.border_glow || 'cyan_purple') === glow.id
+                  ? 'border-pink-400 bg-pink-500/20 font-medium text-white'
+                  : 'border-white/5 bg-black/30 text-white/60 hover:border-white/20'
+              }`}
+            >
+              <span className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${glow.gradient} shrink-0`} />
+              <span className="truncate">{glow.name}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Custom 2-Color Pickers */}
+        <div className="p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-2">
+          <div className="flex items-center justify-between text-[11px] font-medium text-white/90">
+            <div className="flex items-center gap-1.5">
+              <Wand2 className="w-3.5 h-3.5 text-pink-400" />
+              <span>Custom Dual-Color Gradient Engine</span>
+            </div>
+            {settings.border_glow !== 'custom' && (
+              <button
+                onClick={() => onUpdateSettings({ border_glow: 'custom' })}
+                className="text-[9px] text-pink-400 underline hover:text-pink-300"
+              >
+                Activate Custom
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <div className="text-[10px] text-white/60 mb-1">Primary Color</div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={settings.neon_primary_color || '#00f0ff'}
+                  onChange={(e) => onUpdateSettings({ neon_primary_color: e.target.value, border_glow: 'custom' })}
+                  className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
+                />
+                <span className="font-mono text-[10px] text-white/80">{settings.neon_primary_color || '#00f0ff'}</span>
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[10px] text-white/60 mb-1">Secondary Color</div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={settings.neon_secondary_color || '#ff007f'}
+                  onChange={(e) => onUpdateSettings({ neon_secondary_color: e.target.value, border_glow: 'custom' })}
+                  className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
+                />
+                <span className="font-mono text-[10px] text-white/80">{settings.neon_secondary_color || '#ff007f'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Extreme Personalization Section 3: Typography & Fonts */}
+      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
+        <div className="flex items-center justify-between font-medium text-white/90">
+          <div className="flex items-center gap-2">
+            <Type className="w-4 h-4 text-purple-400" />
+            <span>Typography & Clock Styling</span>
+          </div>
+          <span className="text-[10px] text-white/50">Custom Fonts</span>
+        </div>
+
+        {/* Font Family Selector */}
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { id: 'mono', name: 'Cyber Mono', sample: '12:00' },
+            { id: 'system', name: 'Clean OS', sample: '12:00' },
+            { id: 'inter', name: 'Minimalist', sample: '12:00' },
+            { id: 'orbitron', name: 'Sci-Fi', sample: '12:00' },
+            { id: 'serif', name: 'Classic Serif', sample: '12:00' },
+          ].map((f) => (
+            <button
+              key={f.id}
+              onClick={() => onUpdateSettings({ font_family: f.id as NotchFontFamily })}
+              className={`p-2 rounded-xl text-left border transition ${
+                (settings.font_family || 'mono') === f.id
+                  ? 'border-purple-400 bg-purple-500/20 text-white font-medium'
+                  : 'border-white/5 bg-black/30 text-white/60 hover:border-white/20'
+              }`}
+            >
+              <div className="font-semibold text-[11px]">{f.name}</div>
+              <div className="text-[9px] opacity-60 font-mono">{f.sample}</div>
+            </button>
+          ))}
+        </div>
+
+        {/* Font Size & Weight */}
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <div className="flex justify-between text-[11px] mb-1">
+              <span className="text-white/70">Font Size</span>
+              <span className="font-mono text-purple-400 font-semibold">{settings.font_size ?? 11}px</span>
+            </div>
+            <input
+              type="range"
+              min="9"
+              max="15"
+              step="1"
+              value={settings.font_size ?? 11}
+              onChange={(e) => onUpdateSettings({ font_size: Number(e.target.value) })}
+              className="w-full accent-purple-400 cursor-pointer"
+            />
+          </div>
+
+          <div>
+            <div className="text-[11px] text-white/70 mb-1">Font Weight</div>
+            <div className="grid grid-cols-3 gap-1">
+              {['normal', '600', 'bold'].map((weight) => (
+                <button
+                  key={weight}
+                  onClick={() => onUpdateSettings({ font_weight: weight })}
+                  className={`py-1 rounded-lg text-[10px] border transition ${
+                    (settings.font_weight || '600') === weight
+                      ? 'border-purple-400 bg-purple-500/20 text-white font-medium'
+                      : 'border-white/5 bg-black/30 text-white/60 hover:border-white/20'
+                  }`}
+                >
+                  {weight === '600' ? 'Medium' : weight === 'bold' ? 'Bold' : 'Normal'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Toggle Seconds */}
+        <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-white/5">
+          <div className="text-[11px] text-white/80">Show Seconds in Clock (12:00:45)</div>
+          <input
+            type="checkbox"
+            checked={Boolean(settings.show_seconds)}
+            onChange={(e) => onUpdateSettings({ show_seconds: e.target.checked })}
+            className="w-4 h-4 accent-purple-400 rounded cursor-pointer"
+          />
+        </label>
+      </div>
+
+      {/* Extreme Personalization Section 4: Laptop Bezel & Ergonomics */}
+      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
+        <div className="flex items-center gap-2 font-medium text-white/90">
+          <Sliders className="w-4 h-4 text-emerald-400" />
+          <span>Shape, Dimensions & Bezel Flare</span>
+        </div>
+
+        {/* Top Offset Slider */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70 font-medium">Top Offset (Height from Top Edge)</span>
+            <span className="font-mono text-emerald-400 font-semibold">{settings.offset_y}px</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="80"
+            step="1"
+            value={settings.offset_y}
+            onChange={(e) => onUpdateSettings({ offset_y: Number(e.target.value) })}
+            className="w-full accent-emerald-400 cursor-pointer"
+          />
+          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
+            <span>0px (Bezel Blend)</span>
+            <span>40px</span>
+            <span>80px (Floating)</span>
+          </div>
+        </div>
+
+        {/* Laptop Ear Flare Size */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70 font-medium">Laptop Top Bezel Ear Flare Size</span>
+            <span className="font-mono text-emerald-400 font-semibold">{earSize}px</span>
+          </div>
+          <input
+            type="range"
+            min="6"
+            max="24"
+            step="1"
+            value={earSize}
+            onChange={(e) => onUpdateSettings({ ear_size: Number(e.target.value) })}
+            className="w-full accent-emerald-400 cursor-pointer"
+          />
+          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
+            <span>6px (Subtle Ear)</span>
+            <span>12px (MacBook Blend)</span>
+            <span>24px (Wide Smooth Ear)</span>
+          </div>
+        </div>
+
+        {/* Idle Width Slider */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70 font-medium">Idle Notch Width</span>
+            <span className="font-mono text-emerald-400 font-semibold">{settings.notch_width}px</span>
+          </div>
+          <input
+            type="range"
+            min="180"
+            max="380"
+            step="5"
+            value={settings.notch_width}
+            onChange={(e) => onUpdateSettings({ notch_width: Number(e.target.value) })}
+            className="w-full accent-emerald-400 cursor-pointer"
+          />
+        </div>
+
+        {/* Idle Height Slider */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70 font-medium">Idle Notch Height</span>
+            <span className="font-mono text-emerald-400 font-semibold">{settings.notch_height}px</span>
+          </div>
+          <input
+            type="range"
+            min="26"
+            max="58"
+            step="2"
+            value={settings.notch_height}
+            onChange={(e) => onUpdateSettings({ notch_height: Number(e.target.value) })}
+            className="w-full accent-emerald-400 cursor-pointer"
+          />
+        </div>
+
+        {/* Corner Radius Slider */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70 font-medium">Corner Curve Radius</span>
+            <span className="font-mono text-emerald-400 font-semibold">{settings.border_radius}px</span>
+          </div>
+          <input
+            type="range"
+            min="6"
+            max="30"
+            step="1"
+            value={settings.border_radius}
+            onChange={(e) => onUpdateSettings({ border_radius: Number(e.target.value) })}
+            className="w-full accent-emerald-400 cursor-pointer"
+          />
+        </div>
+
+        {/* Neon Light Thickness Slider */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70 font-medium">Neon Light Stroke Thickness</span>
+            <span className="font-mono text-emerald-400 font-semibold">{neonThickness}px</span>
+          </div>
+          <input
+            type="range"
+            min="1.0"
+            max="6.0"
+            step="0.2"
+            value={neonThickness}
+            onChange={(e) => onUpdateSettings({ neon_thickness: Number(e.target.value) })}
+            className="w-full accent-emerald-400 cursor-pointer"
+          />
+        </div>
+
+        {/* Neon Blur & Ambient Glow Intensity */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70 font-medium">Neon Ambient Glow Blur & Spread</span>
+            <span className="font-mono text-emerald-400 font-semibold">{neonGlowIntensity}px</span>
+          </div>
+          <input
+            type="range"
+            min="1.0"
+            max="10.0"
+            step="0.5"
+            value={neonGlowIntensity}
+            onChange={(e) => onUpdateSettings({ neon_glow_intensity: Number(e.target.value) })}
+            className="w-full accent-emerald-400 cursor-pointer"
+          />
+        </div>
+      </div>
+
+      {/* Extreme Personalization Section 5: Feature Switchers & Toggles */}
+      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-2.5">
+        <div className="flex items-center gap-2 font-medium text-white/90">
+          <Layers className="w-4 h-4 text-amber-400" />
+          <span>Feature Switchers & System Toggles</span>
+        </div>
+
+        {/* Fullscreen Video / Media / Meeting Auto-Hide */}
+        <label className="flex items-center justify-between cursor-pointer">
+          <div className="flex items-center gap-2">
+            <EyeOff className="w-4 h-4 text-amber-400" />
+            <div>
+              <div className="font-medium text-white/90">Smart Fullscreen Auto-Hide</div>
+              <div className="text-[10px] text-white/50">Hide instantly during YouTube fullscreen videos, calls, meetings, & games; restore on tab switch</div>
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.fullscreen_autohide}
+            onChange={(e) => onUpdateSettings({ fullscreen_autohide: e.target.checked })}
+            className="w-4 h-4 accent-amber-400 rounded cursor-pointer"
+          />
+        </label>
+
+        {/* Brand Badge */}
+        <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-white/5">
+          <div>
+            <div className="font-medium text-white/90">Show INSANE Brand Badge</div>
+            <div className="text-[10px] text-white/50">Display INSANE badge in resting notch pill</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.show_brand_badge !== false}
+            onChange={(e) => onUpdateSettings({ show_brand_badge: e.target.checked })}
+            className="w-4 h-4 accent-sky-400 rounded cursor-pointer"
+          />
+        </label>
+
+        {/* Battery Percentage */}
+        <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-white/5">
+          <div>
+            <div className="font-medium text-white/90">Show Battery Percentage Number</div>
+            <div className="text-[10px] text-white/50">Show numerical percentage next to battery capsule</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.show_battery_pct !== false}
+            onChange={(e) => onUpdateSettings({ show_battery_pct: e.target.checked })}
+            className="w-4 h-4 accent-sky-400 rounded cursor-pointer"
+          />
+        </label>
+
+        {/* Equalizer Soundwaves */}
+        <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-white/5">
+          <div>
+            <div className="font-medium text-white/90">Show Audio Soundwave Equalizer</div>
+            <div className="text-[10px] text-white/50">Animate equalizer bars when music/video is playing</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.show_equalizer !== false}
+            onChange={(e) => onUpdateSettings({ show_equalizer: e.target.checked })}
+            className="w-4 h-4 accent-sky-400 rounded cursor-pointer"
+          />
+        </label>
+
+        {/* Minimal Resource Mode */}
+        <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-white/5">
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-rose-400" />
+            <div>
+              <div className="font-medium text-white/90">Minimal Resource Mode</div>
+              <div className="text-[10px] text-white/50">Slow down background polling (&lt;50 MB RAM)</div>
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.minimal_resource_mode}
+            onChange={(e) => onUpdateSettings({ minimal_resource_mode: e.target.checked })}
+            className="w-4 h-4 accent-rose-400 rounded cursor-pointer"
+          />
+        </label>
+      </div>
+
+      {/* Notification Animation Tester */}
       <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-medium text-white/90">
             <Bell className="w-4 h-4 text-sky-400" />
             <span>Interactive Notification Animation Tester</span>
           </div>
-          <span className="text-[10px] text-white/50">Test Real-Time Alert</span>
+          <span className="text-[10px] text-white/50">Real-Time Alert Preview</span>
         </div>
-
-        <p className="text-[10px] text-white/50">
-          Click any notification trigger below to verify smooth Dynamic Island alert expansion on your desktop:
-        </p>
 
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -228,6 +702,18 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
         </div>
       </div>
 
+      {/* Section: Themes */}
+      <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
+        <div className="flex items-center gap-2 font-medium text-white/90">
+          <Palette className="w-4 h-4 text-purple-400" />
+          <span>Surface Visual Theme</span>
+        </div>
+        <ThemeSelector
+          currentTheme={settings.theme}
+          onSelectTheme={(theme) => onUpdateSettings({ theme })}
+        />
+      </div>
+
       {/* Section: Monitor Selection */}
       <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
         <div className="flex items-center gap-2 mb-2 font-medium text-white/90">
@@ -247,273 +733,6 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
         </select>
       </div>
 
-      {/* Section: Notch Dimensions & Offset (Real-Time Live Controls) */}
-      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
-        <div className="flex items-center gap-2 font-medium text-white/90">
-          <Sliders className="w-4 h-4 text-emerald-400" />
-          <span>Shape & Dimensions (Live Sliders)</span>
-        </div>
-
-        {/* Top Offset Slider */}
-        <div>
-          <div className="flex justify-between text-[11px] mb-1">
-            <span className="text-white/70 font-medium">Top Offset (Height from Top Edge)</span>
-            <span className="font-mono text-sky-400 font-semibold">{settings.offset_y}px</span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="80"
-            step="1"
-            value={settings.offset_y}
-            onChange={(e) => onUpdateSettings({ offset_y: Number(e.target.value) })}
-            className="w-full accent-sky-400 cursor-pointer"
-          />
-          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
-            <span>0px (Bezel Blend)</span>
-            <span>40px</span>
-            <span>80px (Floating)</span>
-          </div>
-        </div>
-
-        {/* Idle Width Slider */}
-        <div>
-          <div className="flex justify-between text-[11px] mb-1">
-            <span className="text-white/70 font-medium">Idle Notch Width</span>
-            <span className="font-mono text-sky-400 font-semibold">{settings.notch_width}px</span>
-          </div>
-          <input
-            type="range"
-            min="180"
-            max="360"
-            step="5"
-            value={settings.notch_width}
-            onChange={(e) => onUpdateSettings({ notch_width: Number(e.target.value) })}
-            className="w-full accent-sky-400 cursor-pointer"
-          />
-          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
-            <span>180px (Compact)</span>
-            <span>260px (Standard)</span>
-            <span>360px (Wide)</span>
-          </div>
-        </div>
-
-        {/* Idle Height Slider */}
-        <div>
-          <div className="flex justify-between text-[11px] mb-1">
-            <span className="text-white/70 font-medium">Idle Notch Height</span>
-            <span className="font-mono text-sky-400 font-semibold">{settings.notch_height}px</span>
-          </div>
-          <input
-            type="range"
-            min="28"
-            max="54"
-            step="2"
-            value={settings.notch_height}
-            onChange={(e) => onUpdateSettings({ notch_height: Number(e.target.value) })}
-            className="w-full accent-sky-400 cursor-pointer"
-          />
-          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
-            <span>28px (Slim)</span>
-            <span>36px (Default)</span>
-            <span>54px (Thick)</span>
-          </div>
-        </div>
-
-        {/* Corner Radius Slider */}
-        <div>
-          <div className="flex justify-between text-[11px] mb-1">
-            <span className="text-white/70 font-medium">Corner Curve Radius</span>
-            <span className="font-mono text-sky-400 font-semibold">{settings.border_radius}px</span>
-          </div>
-          <input
-            type="range"
-            min="6"
-            max="26"
-            step="1"
-            value={settings.border_radius}
-            onChange={(e) => onUpdateSettings({ border_radius: Number(e.target.value) })}
-            className="w-full accent-sky-400 cursor-pointer"
-          />
-          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
-            <span>6px (Subtle)</span>
-            <span>16px (Smooth)</span>
-            <span>26px (Ultra Rounded)</span>
-          </div>
-        </div>
-
-        {/* Neon Light Thickness Slider */}
-        <div>
-          <div className="flex justify-between text-[11px] mb-1">
-            <span className="text-white/70 font-medium">Neon Light Stroke Thickness</span>
-            <span className="font-mono text-sky-400 font-semibold">{neonThickness}px</span>
-          </div>
-          <input
-            type="range"
-            min="1.0"
-            max="5.0"
-            step="0.2"
-            value={neonThickness}
-            onChange={(e) => onUpdateSettings({ neon_thickness: Number(e.target.value) })}
-            className="w-full accent-sky-400 cursor-pointer"
-          />
-          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
-            <span>1.0px (Hairline)</span>
-            <span>2.5px (Vibrant)</span>
-            <span>5.0px (Bold Glow)</span>
-          </div>
-        </div>
-
-        {/* Neon Blur & Ambient Glow Intensity */}
-        <div>
-          <div className="flex justify-between text-[11px] mb-1">
-            <span className="text-white/70 font-medium">Neon Ambient Blur & Spread</span>
-            <span className="font-mono text-sky-400 font-semibold">{neonGlowIntensity}px</span>
-          </div>
-          <input
-            type="range"
-            min="1.0"
-            max="8.0"
-            step="0.5"
-            value={neonGlowIntensity}
-            onChange={(e) => onUpdateSettings({ neon_glow_intensity: Number(e.target.value) })}
-            className="w-full accent-sky-400 cursor-pointer"
-          />
-        </div>
-      </div>
-
-      {/* Section: Themes */}
-      <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-        <div className="flex items-center gap-2 font-medium text-white/90">
-          <Palette className="w-4 h-4 text-purple-400" />
-          <span>Visual Theme</span>
-        </div>
-        <ThemeSelector
-          currentTheme={settings.theme}
-          onSelectTheme={(theme) => onUpdateSettings({ theme })}
-        />
-      </div>
-
-      {/* Section: Notch Style & Glow Customization */}
-      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
-        <div className="flex items-center gap-2 font-medium text-white/90">
-          <Palette className="w-4 h-4 text-pink-400" />
-          <span>Notch Style & Ambient Glow</span>
-        </div>
-
-        {/* Style Selector */}
-        <div>
-          <div className="text-[11px] text-white/60 mb-1.5">Display Appearance</div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => onUpdateSettings({ notch_style: 'bezel', offset_y: 0 })}
-              className={`p-2 rounded-xl text-left border transition ${
-                (settings.notch_style || 'bezel') === 'bezel'
-                  ? 'bg-sky-500/20 border-sky-400 text-white font-medium'
-                  : 'bg-black/30 border-white/10 text-white/60 hover:text-white'
-              }`}
-            >
-              <div className="font-semibold text-xs">Laptop Bezel Blend</div>
-              <div className="text-[10px] opacity-70">Seamless curved notch connected to top bezel</div>
-            </button>
-            <button
-              onClick={() => onUpdateSettings({ notch_style: 'floating', offset_y: 8 })}
-              className={`p-2 rounded-xl text-left border transition ${
-                settings.notch_style === 'floating'
-                  ? 'bg-sky-500/20 border-sky-400 text-white font-medium'
-                  : 'bg-black/30 border-white/10 text-white/60 hover:text-white'
-              }`}
-            >
-              <div className="font-semibold text-xs">Floating Dynamic Island</div>
-              <div className="text-[10px] opacity-70">Rounded floating pill offset from screen top</div>
-            </button>
-          </div>
-        </div>
-
-        {/* Border Glow Colors */}
-        <div>
-          <div className="text-[11px] text-white/60 mb-1.5">Border Glow Animation</div>
-          <div className="grid grid-cols-4 gap-1.5">
-            {[
-              { id: 'rainbow', name: 'Rainbow', gradient: 'from-sky-400 via-purple-500 to-pink-500' },
-              { id: 'cyan_purple', name: 'Neon', gradient: 'from-cyan-400 to-purple-600' },
-              { id: 'emerald', name: 'Cyberpunk', gradient: 'from-emerald-400 to-teal-500' },
-              { id: 'sunset', name: 'Sunset', gradient: 'from-orange-500 to-rose-500' },
-              { id: 'electric_blue', name: 'Electric', gradient: 'from-sky-400 to-blue-600' },
-              { id: 'white', name: 'White', gradient: 'from-white to-zinc-400' },
-              { id: 'off', name: 'None (Clean)', gradient: 'from-zinc-800 to-zinc-900' },
-            ].map((glow) => (
-              <button
-                key={glow.id}
-                onClick={() => onUpdateSettings({ border_glow: glow.id as any })}
-                className={`py-1 px-1.5 rounded-lg text-[10px] flex items-center gap-1.5 border transition ${
-                  (settings.border_glow || 'cyan_purple') === glow.id
-                    ? 'border-sky-400 bg-white/10 font-medium text-white'
-                    : 'border-white/5 bg-black/30 text-white/60 hover:border-white/20'
-                }`}
-              >
-                <span className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${glow.gradient} shrink-0`} />
-                <span className="truncate">{glow.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Auto-Collapse Speed */}
-        <div>
-          <div className="flex justify-between text-[11px] mb-1">
-            <span className="text-white/60">Mouse Leave Collapse Speed</span>
-            <span className="font-mono text-white/90">
-              {settings.auto_collapse_ms <= 100 ? 'Instant (100ms)' : `${settings.auto_collapse_ms}ms`}
-            </span>
-          </div>
-          <input
-            type="range"
-            min="50"
-            max="1500"
-            step="50"
-            value={settings.auto_collapse_ms}
-            onChange={(e) => onUpdateSettings({ auto_collapse_ms: Number(e.target.value) })}
-            className="w-full accent-sky-400 cursor-pointer"
-          />
-        </div>
-      </div>
-
-      {/* Section: Behavior & Toggles */}
-      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-2.5">
-        <label className="flex items-center justify-between cursor-pointer">
-          <div className="flex items-center gap-2">
-            <EyeOff className="w-4 h-4 text-amber-400" />
-            <div>
-              <div className="font-medium text-white/90">Fullscreen Auto-Hide</div>
-              <div className="text-[10px] text-white/50">Hide notch when running games or full-screen video</div>
-            </div>
-          </div>
-          <input
-            type="checkbox"
-            checked={settings.fullscreen_autohide}
-            onChange={(e) => onUpdateSettings({ fullscreen_autohide: e.target.checked })}
-            className="w-4 h-4 accent-sky-400 rounded cursor-pointer"
-          />
-        </label>
-
-        <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-white/5">
-          <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-rose-400" />
-            <div>
-              <div className="font-medium text-white/90">Minimal Resource Mode</div>
-              <div className="text-[10px] text-white/50">Slow down background polling and lighten animations (&lt;50 MB RAM)</div>
-            </div>
-          </div>
-          <input
-            type="checkbox"
-            checked={settings.minimal_resource_mode}
-            onChange={(e) => onUpdateSettings({ minimal_resource_mode: e.target.checked })}
-            className="w-4 h-4 accent-sky-400 rounded cursor-pointer"
-          />
-        </label>
-      </div>
-
       {/* Section: Shortcuts */}
       <div className="bg-white/5 rounded-2xl p-3 border border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -525,7 +744,7 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
         </span>
       </div>
 
-      {/* Feature 57: Privacy & 1-Click Wipe */}
+      {/* Privacy & 1-Click Wipe */}
       <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-medium text-white/90">
@@ -586,7 +805,7 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
         )}
       </div>
 
-      {/* Feature 59: Cryptographic Signed Updates */}
+      {/* Cryptographic Signed Updates */}
       <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-medium text-white/90">
@@ -658,14 +877,6 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
             )}
           </div>
         )}
-      </div>
-
-      {/* Clean-Room Compliance & Open Source Info */}
-      <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-[10px] text-white/50 space-y-1">
-        <div className="font-medium text-white/80">Clean-Room Architecture</div>
-        <p>
-          INSANE is written 100% cleanly from public specifications using permissive open-source components (MIT/Apache 2.0). No proprietary code or decompiled binary logic was utilized.
-        </p>
       </div>
     </div>
   );

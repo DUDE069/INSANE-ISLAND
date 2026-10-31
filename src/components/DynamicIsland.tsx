@@ -175,10 +175,30 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Handle Fullscreen auto-hide
-  if (settings.fullscreen_autohide && isFullscreen) {
-    return null;
-  }
+  // Global Escape key listener to close expanded dashboard or popover
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (islandState === 'expanded' || islandState === 'popover') {
+          handleCloseToIdle();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [islandState]);
+
+  // Check if user is actively focused on typing (Notepad, Notes, Checklist, Search inputs)
+  const isTypingActive = () => {
+    if (typeof document === 'undefined') return false;
+    const active = document.activeElement;
+    if (!active) return false;
+    const tag = active.tagName.toLowerCase();
+    return tag === 'textarea' || tag === 'input' || (active as HTMLElement).isContentEditable;
+  };
+
+  // Fullscreen Auto-Hide state (smoothly animated without unmounting)
+  const isHiddenByFullscreen = Boolean(settings.fullscreen_autohide && isFullscreen);
 
   // Mouse Enter: expand to Horizontal Quick Island Dock (NOT full window!)
   const handleMouseEnter = async () => {
@@ -197,10 +217,19 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     }
   };
 
-  // Mouse Leave: instantly collapse after slight buffer
+  // Mouse Leave: NEVER collapse while user is writing/typing; NEVER collapse full dashboard on cursor exit
   const handleMouseLeave = () => {
-    if (islandState === 'expanded' && isPinned) return; // Keep open if pinned
+    // 1. Guard: If user is actively typing in Notepad / Notes / search, do NOT minimize!
+    if (isTypingActive()) return;
+
+    // 2. Guard: Full Expanded Dashboard or Tool Popover stays open until clicked outside or closed explicitly
+    if (islandState === 'expanded' || islandState === 'popover') {
+      return;
+    }
+
+    // 3. Small Quick Dock auto-collapses
     leaveTimerRef.current = setTimeout(async () => {
+      if (isTypingActive()) return;
       setIslandState('idle');
       setActivePopover(null);
       if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
@@ -209,7 +238,16 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
           await invoke('set_window_size', { width: 260, height: 48 });
         } catch {}
       }
-    }, islandState === 'expanded' ? 300 : (settings.auto_collapse_ms || 100));
+    }, settings.auto_collapse_ms || 100);
+  };
+
+  // Backdrop click handler: Closes expanded/popover when clicking empty space outside the notch
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget && (islandState === 'expanded' || islandState === 'popover')) {
+      if (!isTypingActive()) {
+        handleCloseToIdle();
+      }
+    }
   };
 
   // Open specific popover
@@ -285,11 +323,30 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
         return 'bg-[conic-gradient(from_0deg,#38bdf8_0deg,#2563eb_90deg,#60a5fa_180deg,#1d4ed8_270deg,#38bdf8_360deg)]';
       case 'white':
         return 'bg-[conic-gradient(from_0deg,rgba(255,255,255,0.8)_0deg,rgba(255,255,255,0.2)_180deg,rgba(255,255,255,0.8)_360deg)]';
+      case 'custom':
+        return `bg-[conic-gradient(from_0deg,${settings.neon_primary_color || '#00f0ff'}_0deg,${settings.neon_secondary_color || '#ff007f'}_180deg,${settings.neon_primary_color || '#00f0ff'}_360deg)]`;
       case 'off':
         return 'hidden';
       case 'rainbow':
       default:
         return 'bg-[conic-gradient(from_0deg,#38bdf8_0deg,#a855f7_90deg,#ec4899_180deg,#10b981_270deg,#38bdf8_360deg)]';
+    }
+  };
+
+  // Typography font family resolver
+  const getFontFamilyStyle = () => {
+    switch (settings.font_family) {
+      case 'system':
+        return '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      case 'orbitron':
+        return '"Orbitron", "Copperplate", "Arial Black", sans-serif';
+      case 'inter':
+        return '"Inter", -apple-system, sans-serif';
+      case 'serif':
+        return 'Georgia, Cambria, "Times New Roman", serif';
+      case 'mono':
+      default:
+        return '"SF Mono", "JetBrains Mono", Consolas, "Fira Code", monospace';
     }
   };
 
@@ -328,10 +385,12 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     mass: 0.7,
   };
 
-  const earSize = 12;
+  const earSize = settings.ear_size ?? 12;
   const cornerRadius = settings.border_radius || 14;
   const neonThickness = settings.neon_thickness || 1.8;
   const glowIntensity = settings.neon_glow_intensity || 3.0;
+  const neonSpeed = settings.neon_speed || 3.5;
+  const neonAnim = settings.neon_animation || 'orbit';
   const currentWidth =
     islandState === 'expanded'
       ? 580
@@ -358,18 +417,28 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
   const totalSvgWidth = currentWidth + 2 * earSize;
 
   // Unified Bezel Notch (C1 Continuous Path: Left Ear -> Left Side -> Bottom Left Curve -> Bottom -> Bottom Right Curve -> Right Side -> Right Ear)
-  const bezelBodyPath = `M 0,0 C 6.6,0 12,5.4 12,12 L 12,${currentHeight - cornerRadius} A ${cornerRadius} ${cornerRadius} 0 0 0 ${12 + cornerRadius},${currentHeight} L ${12 + currentWidth - cornerRadius},${currentHeight} A ${cornerRadius} ${cornerRadius} 0 0 0 ${12 + currentWidth},${currentHeight - cornerRadius} L ${12 + currentWidth},12 C ${12 + currentWidth},5.4 ${12 + currentWidth + 5.4},0 ${totalSvgWidth},0 L 0,0 Z`;
+  const bezelBodyPath = `M 0,0 C ${earSize * 0.55},0 ${earSize},${earSize * 0.45} ${earSize},${earSize} L ${earSize},${currentHeight - cornerRadius} A ${cornerRadius} ${cornerRadius} 0 0 0 ${earSize + cornerRadius},${currentHeight} L ${earSize + currentWidth - cornerRadius},${currentHeight} A ${cornerRadius} ${cornerRadius} 0 0 0 ${earSize + currentWidth},${currentHeight - cornerRadius} L ${earSize + currentWidth},${earSize} C ${earSize + currentWidth},${earSize * 0.45} ${earSize + currentWidth + earSize * 0.45},0 ${totalSvgWidth},0 L 0,0 Z`;
 
   // Exposed screen border path (NO top edge glow, ONLY ears, sides and bottom!)
-  const bezelBorderPath = `M 0,0 C 6.6,0 12,5.4 12,12 L 12,${currentHeight - cornerRadius} A ${cornerRadius} ${cornerRadius} 0 0 0 ${12 + cornerRadius},${currentHeight} L ${12 + currentWidth - cornerRadius},${currentHeight} A ${cornerRadius} ${cornerRadius} 0 0 0 ${12 + currentWidth},${currentHeight - cornerRadius} L ${12 + currentWidth},12 C ${12 + currentWidth},5.4 ${12 + currentWidth + 5.4},0 ${totalSvgWidth},0`;
+  const bezelBorderPath = `M 0,0 C ${earSize * 0.55},0 ${earSize},${earSize * 0.45} ${earSize},${earSize} L ${earSize},${currentHeight - cornerRadius} A ${cornerRadius} ${cornerRadius} 0 0 0 ${earSize + cornerRadius},${currentHeight} L ${earSize + currentWidth - cornerRadius},${currentHeight} A ${cornerRadius} ${cornerRadius} 0 0 0 ${earSize + currentWidth},${currentHeight - cornerRadius} L ${earSize + currentWidth},${earSize} C ${earSize + currentWidth},${earSize * 0.45} ${earSize + currentWidth + earSize * 0.45},0 ${totalSvgWidth},0`;
 
   return (
-    <div className="w-full flex justify-center pt-0 select-none">
+    <div
+      className="w-full h-full flex justify-center pt-0 select-none"
+      onClick={handleBackdropClick}
+      style={{
+        opacity: isHiddenByFullscreen ? 0 : 1,
+        transform: isHiddenByFullscreen ? 'translateY(-100%)' : 'translateY(0)',
+        pointerEvents: isHiddenByFullscreen ? 'none' : 'auto',
+        transition: 'opacity 0.25s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+      }}
+    >
       <motion.div
         layout
         transition={springTransition}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
+        onClick={(e) => e.stopPropagation()}
         style={{
           borderRadius:
             islandState === 'expanded'
@@ -390,18 +459,53 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
         {/* Unified Laptop Bezel Blend + Continuous Animated Neon Border Glow */}
         {isBezelMode ? (
           <svg
-            className="absolute -left-3 top-0 pointer-events-none overflow-visible z-0"
+            className="absolute top-0 pointer-events-none overflow-visible z-0"
+            style={{ left: `-${earSize}px` }}
             width={totalSvgWidth}
             height={currentHeight + 2}
             viewBox={`0 0 ${totalSvgWidth} ${currentHeight + 2}`}
           >
             <defs>
               <linearGradient id="bezel-neon-glow" x1="0%" y1="0%" x2="100%" y2="0%">
-                <animate attributeName="x1" values="0%;100%;0%" dur="4s" repeatCount="indefinite" />
-                <animate attributeName="x2" values="100%;0%;100%" dur="4s" repeatCount="indefinite" />
-                <animate attributeName="y1" values="0%;100%;0%" dur="6s" repeatCount="indefinite" />
-                <animate attributeName="y2" values="100%;0%;100%" dur="6s" repeatCount="indefinite" />
-                {settings.border_glow === 'emerald' ? (
+                {neonAnim === 'orbit' && (
+                  <>
+                    <animate attributeName="x1" values="0%;100%;0%" dur={`${neonSpeed}s`} repeatCount="indefinite" />
+                    <animate attributeName="x2" values="100%;0%;100%" dur={`${neonSpeed}s`} repeatCount="indefinite" />
+                    <animate attributeName="y1" values="0%;100%;0%" dur={`${neonSpeed * 1.5}s`} repeatCount="indefinite" />
+                    <animate attributeName="y2" values="100%;0%;100%" dur={`${neonSpeed * 1.5}s`} repeatCount="indefinite" />
+                  </>
+                )}
+                {neonAnim === 'pulse' && (
+                  <>
+                    <animate attributeName="x1" values="0%;35%;0%" dur={`${neonSpeed}s`} repeatCount="indefinite" />
+                    <animate attributeName="x2" values="100%;65%;100%" dur={`${neonSpeed}s`} repeatCount="indefinite" />
+                  </>
+                )}
+                {neonAnim === 'wave' && (
+                  <>
+                    <animate attributeName="x1" values="0%;80%;20%;100%;0%" dur={`${neonSpeed}s`} repeatCount="indefinite" />
+                    <animate attributeName="x2" values="100%;20%;80%;0%;100%" dur={`${neonSpeed}s`} repeatCount="indefinite" />
+                  </>
+                )}
+                {neonAnim === 'chroma' && (
+                  <>
+                    <animate attributeName="x1" values="0%;100%;0%" dur={`${neonSpeed * 0.8}s`} repeatCount="indefinite" />
+                    <animate attributeName="x2" values="100%;0%;100%" dur={`${neonSpeed * 0.8}s`} repeatCount="indefinite" />
+                  </>
+                )}
+                {neonAnim === 'strobe' && (
+                  <>
+                    <animate attributeName="x1" values="0%;100%;50%;0%" dur={`${neonSpeed * 0.4}s`} repeatCount="indefinite" />
+                    <animate attributeName="x2" values="100%;0%;50%;100%" dur={`${neonSpeed * 0.4}s`} repeatCount="indefinite" />
+                  </>
+                )}
+                {settings.border_glow === 'custom' ? (
+                  <>
+                    <stop offset="0%" stopColor={settings.neon_primary_color || '#00f0ff'} />
+                    <stop offset="50%" stopColor={settings.neon_secondary_color || '#ff007f'} />
+                    <stop offset="100%" stopColor={settings.neon_primary_color || '#00f0ff'} />
+                  </>
+                ) : settings.border_glow === 'emerald' ? (
                   <>
                     <stop offset="0%" stopColor="#10b981" />
                     <stop offset="50%" stopColor="#22c55e" />
@@ -455,7 +559,14 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                 strokeLinecap="round"
                 opacity="0.75"
                 style={{ filter: `blur(${glowIntensity}px)` }}
-              />
+              >
+                {neonAnim === 'pulse' && (
+                  <animate attributeName="opacity" values="0.35;0.95;0.35" dur={`${neonSpeed}s`} repeatCount="indefinite" />
+                )}
+                {neonAnim === 'strobe' && (
+                  <animate attributeName="opacity" values="0.95;0.1;0.95;0.95;0.15;0.95" dur={`${neonSpeed * 0.4}s`} repeatCount="indefinite" />
+                )}
+              </path>
             )}
 
             {/* Neon Crisp Core Stroke (clean hairline along ears and bottom) */}
@@ -519,30 +630,49 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
               exit={{ opacity: 0 }}
               className="w-full h-full px-3 flex items-center justify-between text-white text-xs font-medium"
             >
-              {/* Left: Digital Clock matching Image 1 */}
-              <div className="font-mono text-[11px] font-medium tracking-tight text-white/90 shrink-0">
-                {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+              {/* Left: Digital Clock matching user font settings */}
+              <div
+                style={{
+                  fontFamily: getFontFamilyStyle(),
+                  fontSize: `${settings.font_size || 11}px`,
+                  fontWeight: settings.font_weight || '600',
+                }}
+                className="tracking-tight text-white/90 shrink-0 select-none"
+              >
+                {currentTime.toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: settings.show_seconds ? '2-digit' : undefined,
+                  hour12: false,
+                })}
               </div>
 
               {/* Middle: Media ticker or INSANE branding */}
               {mediaPlaying.isPlaying ? (
-                <div className="flex items-center gap-1.5 truncate max-w-[110px] px-1 text-[10px] text-white/80">
+                <div className="flex items-center gap-1.5 truncate max-w-[130px] px-1 text-[10px] text-white/80 select-none">
                   <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  <span className="truncate">{mediaPlaying.title}</span>
-                  <div className="flex items-end gap-0.5 h-2 shrink-0">
-                    <span className="w-0.5 bg-emerald-400 rounded-full animate-wave-1" />
-                    <span className="w-0.5 bg-sky-400 rounded-full animate-wave-2" />
-                    <span className="w-0.5 bg-purple-400 rounded-full animate-wave-3" />
-                  </div>
+                  <span className="truncate font-medium">{mediaPlaying.title}</span>
+                  {settings.show_equalizer !== false && (
+                    <div className="flex items-end gap-0.5 h-2 shrink-0">
+                      <span className="w-0.5 bg-emerald-400 rounded-full animate-wave-1" />
+                      <span className="w-0.5 bg-sky-400 rounded-full animate-wave-2" />
+                      <span className="w-0.5 bg-purple-400 rounded-full animate-wave-3" />
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="text-[9px] tracking-widest font-bold text-white/40 uppercase">
+              ) : settings.show_brand_badge !== false ? (
+                <div
+                  style={{
+                    fontFamily: getFontFamilyStyle(),
+                  }}
+                  className="text-[9px] tracking-widest font-bold text-white/40 uppercase select-none"
+                >
                   INSANE
                 </div>
-              )}
+              ) : null}
 
-              {/* Right: Green charging bolt (blinking when actively charging, static cyan when on bypass AC power, hidden when on battery) + Battery capsule with fill + percentage number matching Image 1 */}
-              <div className="flex items-center gap-1.5 text-[11px] font-mono text-white/90 shrink-0">
+              {/* Right: Green charging bolt + Battery capsule with fill + percentage number */}
+              <div className="flex items-center gap-1.5 text-[11px] font-mono text-white/90 shrink-0 select-none">
                 {batteryInfo.charging ? (
                   <span title="Actively Charging">
                     <Zap className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 animate-pulse" />
@@ -567,7 +697,9 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                   />
                   <div className="absolute -right-[3px] top-[2px] w-[2px] h-[4px] bg-white/50 rounded-r-[1px]" />
                 </div>
-                <span className="font-semibold text-white/95">{batteryInfo.percent}</span>
+                {settings.show_battery_pct !== false && (
+                  <span className="font-semibold text-white/95">{batteryInfo.percent}</span>
+                )}
               </div>
             </motion.div>
           )}

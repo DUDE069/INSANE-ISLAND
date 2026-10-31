@@ -14,6 +14,30 @@ pub struct AppSettings {
     pub neon_thickness: f32,       // default 1.8
     #[serde(default = "default_neon_glow_intensity")]
     pub neon_glow_intensity: f32,  // default 3.0
+    #[serde(default = "default_neon_animation")]
+    pub neon_animation: String,    // "orbit", "pulse", "wave", "chroma", "strobe", "static"
+    #[serde(default = "default_neon_speed")]
+    pub neon_speed: f32,           // default 3.5 seconds
+    #[serde(default = "default_neon_primary_color")]
+    pub neon_primary_color: String,
+    #[serde(default = "default_neon_secondary_color")]
+    pub neon_secondary_color: String,
+    #[serde(default = "default_font_family")]
+    pub font_family: String,       // "system", "mono", "orbitron", "inter", "serif"
+    #[serde(default = "default_font_size")]
+    pub font_size: u32,            // default 11
+    #[serde(default = "default_font_weight")]
+    pub font_weight: String,       // "normal", "600", "bold"
+    #[serde(default = "default_false")]
+    pub show_seconds: bool,        // default false
+    #[serde(default = "default_true")]
+    pub show_battery_pct: bool,    // default true
+    #[serde(default = "default_true")]
+    pub show_brand_badge: bool,    // default true
+    #[serde(default = "default_true")]
+    pub show_equalizer: bool,      // default true
+    #[serde(default = "default_ear_size")]
+    pub ear_size: u32,             // default 12
     pub monitor_index: usize,      // 0 for primary, 1..n for secondary
     pub notch_width: u32,          // default 220
     pub notch_height: u32,         // default 32
@@ -41,6 +65,46 @@ fn default_neon_glow_intensity() -> f32 {
     3.0
 }
 
+fn default_neon_animation() -> String {
+    "orbit".to_string()
+}
+
+fn default_neon_speed() -> f32 {
+    3.5
+}
+
+fn default_neon_primary_color() -> String {
+    "#00f0ff".to_string()
+}
+
+fn default_neon_secondary_color() -> String {
+    "#ff007f".to_string()
+}
+
+fn default_font_family() -> String {
+    "mono".to_string()
+}
+
+fn default_font_size() -> u32 {
+    11
+}
+
+fn default_font_weight() -> String {
+    "600".to_string()
+}
+
+fn default_false() -> bool {
+    false
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_ear_size() -> u32 {
+    12
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
@@ -49,6 +113,18 @@ impl Default for AppSettings {
             border_glow: "cyan_purple".to_string(),
             neon_thickness: 1.8,
             neon_glow_intensity: 3.0,
+            neon_animation: "orbit".to_string(),
+            neon_speed: 3.5,
+            neon_primary_color: "#00f0ff".to_string(),
+            neon_secondary_color: "#ff007f".to_string(),
+            font_family: "mono".to_string(),
+            font_size: 11,
+            font_weight: "600".to_string(),
+            show_seconds: false,
+            show_battery_pct: true,
+            show_brand_badge: true,
+            show_equalizer: true,
+            ear_size: 12,
             monitor_index: 0,
             notch_width: 220,
             notch_height: 32,
