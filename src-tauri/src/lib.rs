@@ -208,17 +208,29 @@ fn media_switch_source(state: State<'_, AppState>, source: String) {
 }
 
 #[tauri::command]
-fn toggle_system_mute() {
-    MediaManager::toggle_mute();
+fn get_system_volume() -> (u8, bool) {
+    SystemPoller::query_volume()
 }
 
 #[tauri::command]
-fn adjust_system_volume(up: bool) {
-    if up {
-        MediaManager::volume_up();
-    } else {
-        MediaManager::volume_down();
-    }
+fn set_system_volume(volume: u8) -> Result<(), String> {
+    SystemPoller::set_volume(volume)
+}
+
+#[tauri::command]
+fn toggle_system_mute() -> Result<bool, String> {
+    let (_, muted) = SystemPoller::query_volume();
+    let new_mute = !muted;
+    let _ = SystemPoller::set_mute(new_mute);
+    Ok(new_mute)
+}
+
+#[tauri::command]
+fn adjust_system_volume(up: bool) -> Result<u8, String> {
+    let (cur, _) = SystemPoller::query_volume();
+    let next = if up { (cur + 2).min(100) } else { cur.saturating_sub(2) };
+    SystemPoller::set_volume(next)?;
+    Ok(next)
 }
 
 // AI Commands (Phase 5)
@@ -407,18 +419,38 @@ pub fn run() {
                     }
                 });
 
-                // Real-Time Hardware Battery/Charging & Clipboard Alert Watcher thread
+                // Real-Time Hardware Battery/Charging, Volume & Clipboard Alert Watcher thread
                 let window_events = window.clone();
                 let clip_mgr_events = clipboard_mgr.clone();
                 std::thread::spawn(move || {
                     let mut last_clipboard_text = String::new();
                     let mut last_charging: Option<bool> = None;
                     let mut last_battery: Option<u8> = None;
+                    let mut last_volume: Option<u8> = None;
 
                     loop {
-                        std::thread::sleep(Duration::from_millis(750));
+                        std::thread::sleep(Duration::from_millis(600));
 
-                        // 1. Detect Real-Time Battery & Charging State Changes
+                        // 1. Detect Real-Time Master Volume Changes
+                        let (vol_pct, is_muted) = SystemPoller::query_volume();
+                        if let Some(prev_v) = last_volume {
+                            if prev_v != vol_pct {
+                                last_volume = Some(vol_pct);
+                                let _ = window_events.emit("island-alert", serde_json::json!({
+                                    "id": format!("vol-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()),
+                                    "type": "volume",
+                                    "title": if is_muted { "Volume Muted".to_string() } else { format!("Volume {}%", vol_pct) },
+                                    "subtitle": if is_muted { "Audio output muted".to_string() } else { format!("Master volume level: {}%", vol_pct) },
+                                    "icon": if is_muted { "VolumeX" } else { "Volume2" },
+                                    "durationMs": 1800
+                                }));
+                                let _ = window_events.emit("volume-changed", vol_pct);
+                            }
+                        } else {
+                            last_volume = Some(vol_pct);
+                        }
+
+                        // 2. Detect Real-Time Battery & Charging State Changes
                         let (bat_pct, is_charging) = SystemPoller::query_battery();
                         if let Some(prev_charging) = last_charging {
                             if prev_charging != is_charging {
@@ -487,7 +519,7 @@ pub fn run() {
             }
 
             // Setup System Tray
-            let quit_i = MenuItem::with_id(app, "quit", "Quit REA Notch", true, None::<&str>)?;
+            let quit_i = MenuItem::with_id(app, "quit", "Quit INSANE Notch", true, None::<&str>)?;
             let toggle_i = MenuItem::with_id(app, "toggle", "Toggle Notch", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&toggle_i, &quit_i])?;
 
@@ -532,6 +564,8 @@ pub fn run() {
             media_next,
             media_previous,
             media_switch_source,
+            get_system_volume,
+            set_system_volume,
             toggle_system_mute,
             adjust_system_volume,
             get_ai_config,

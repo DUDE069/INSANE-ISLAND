@@ -452,7 +452,7 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
       <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-[10px] text-white/50 space-y-1">
         <div className="font-medium text-white/80">Clean-Room Architecture</div>
         <p>
-          REA is written 100% cleanly from public specifications using permissive open-source components (MIT/Apache 2.0). No proprietary code or decompiled binary logic was utilized.
+          INSANE is written 100% cleanly from public specifications using permissive open-source components (MIT/Apache 2.0). No proprietary code or decompiled binary logic was utilized.
         </p>
       </div>
     </div>

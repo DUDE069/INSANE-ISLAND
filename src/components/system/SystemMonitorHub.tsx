@@ -42,6 +42,8 @@ interface SystemMetrics {
   battery_percent: number | null;
   battery_charging: boolean;
   top_processes: ProcessItem[];
+  master_volume?: number;
+  is_muted?: boolean;
 }
 
 interface SystemMonitorHubProps {
@@ -72,31 +74,33 @@ export const SystemMonitorHub: FC<SystemMonitorHubProps> = ({ minimalMode = fals
     ],
   });
 
-  // Quick toggles & audio volume state (Features 16 & 19)
+  // Quick toggles & real Windows WASAPI audio volume state
   const [wifiOn, setWifiOn] = useState(true);
   const [bluetoothOn, setBluetoothOn] = useState(true);
   const [nightLightOn, setNightLightOn] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [audioVolume, setAudioVolume] = useState(65);
+  const [audioVolume, setAudioVolume] = useState(50);
 
   const handleToggleMute = async () => {
-    setIsMuted(!isMuted);
     try {
       const { invoke } = await import('@tauri-apps/api/core');
-      await invoke('toggle_system_mute');
-    } catch {}
+      const newMute = await invoke<boolean>('toggle_system_mute');
+      setIsMuted(newMute);
+    } catch {
+      setIsMuted(!isMuted);
+    }
   };
 
   const handleVolumeChange = async (newVal: number) => {
-    const isUp = newVal > audioVolume;
     setAudioVolume(newVal);
+    if (newVal > 0 && isMuted) setIsMuted(false);
     try {
       const { invoke } = await import('@tauri-apps/api/core');
-      await invoke('adjust_system_volume', { up: isUp });
+      await invoke('set_system_volume', { volume: newVal });
     } catch {}
   };
 
-  // Poll real system metrics from Rust backend
+  // Poll real system metrics and live WASAPI volume from Rust backend
   useEffect(() => {
     let timer: NodeJS.Timeout | null = null;
     async function poll() {
@@ -104,13 +108,21 @@ export const SystemMonitorHub: FC<SystemMonitorHubProps> = ({ minimalMode = fals
         try {
           const { invoke } = await import('@tauri-apps/api/core');
           const data = await invoke<SystemMetrics>('get_system_metrics');
-          if (data) setMetrics(data);
+          if (data) {
+            setMetrics(data);
+            if (typeof data.master_volume === 'number') {
+              setAudioVolume(data.master_volume);
+            }
+            if (typeof data.is_muted === 'boolean') {
+              setIsMuted(data.is_muted);
+            }
+          }
         } catch {}
       }
     }
 
     poll();
-    const pollInterval = minimalMode ? 5000 : 1500;
+    const pollInterval = minimalMode ? 3000 : 1000;
     timer = setInterval(poll, pollInterval);
     return () => {
       if (timer) clearInterval(timer);

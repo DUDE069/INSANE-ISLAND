@@ -31,6 +31,7 @@ import {
   CheckCheck,
   AlertTriangle,
   Volume2,
+  VolumeX,
   Bell,
   Maximize2,
   Pin,
@@ -301,6 +302,8 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
       case 'Volume2':
       case 'volume':
         return <Volume2 className="w-3.5 h-3.5 text-cyan-400" />;
+      case 'VolumeX':
+        return <VolumeX className="w-3.5 h-3.5 text-rose-400" />;
       case 'Music':
       case 'media':
         return <Music className="w-3.5 h-3.5 text-purple-400" />;

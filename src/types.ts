@@ -46,6 +46,8 @@ export interface SystemMetrics {
   battery_percent: number | null;
   battery_charging: boolean;
   top_processes: ProcessItem[];
+  master_volume?: number;
+  is_muted?: boolean;
 }
 
 export interface AppSettings {
