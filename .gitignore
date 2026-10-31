@@ -7,4 +7,7 @@ Thumbs.db
 *.exe
 *.msi
 bin/
+REA Notch/
+notch_capture.png
+*.log
 
