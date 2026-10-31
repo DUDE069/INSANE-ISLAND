@@ -6,29 +6,43 @@ use std::sync::Mutex;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub theme: String,             // "oled", "acrylic", "light", "midnight"
+    #[serde(default = "default_notch_style")]
+    pub notch_style: String,       // "bezel", "floating"
+    #[serde(default = "default_border_glow")]
+    pub border_glow: String,       // "rainbow", "cyan_purple", "emerald", "sunset", "electric_blue", "white", "off"
     pub monitor_index: usize,      // 0 for primary, 1..n for secondary
-    pub notch_width: u32,          // default 200
+    pub notch_width: u32,          // default 220
     pub notch_height: u32,         // default 32
     pub border_radius: u32,        // default 18
     pub offset_y: i32,             // default 0
     pub fullscreen_autohide: bool, // default true
     pub global_shortcut: String,   // default "Ctrl+Shift+Space"
-    pub auto_collapse_ms: u32,     // default 3000
+    pub auto_collapse_ms: u32,     // default 100
     pub minimal_resource_mode: bool, // default false
+}
+
+fn default_notch_style() -> String {
+    "bezel".to_string()
+}
+
+fn default_border_glow() -> String {
+    "cyan_purple".to_string()
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: "oled".to_string(),
+            notch_style: "bezel".to_string(),
+            border_glow: "cyan_purple".to_string(),
             monitor_index: 0,
-            notch_width: 200,
-            notch_height: 34,
-            border_radius: 17,
+            notch_width: 220,
+            notch_height: 32,
+            border_radius: 16,
             offset_y: 0,
             fullscreen_autohide: true,
             global_shortcut: "Ctrl+Shift+Space".to_string(),
-            auto_collapse_ms: 3000,
+            auto_collapse_ms: 100,
             minimal_resource_mode: false,
         }
     }
@@ -92,9 +106,9 @@ mod tests {
     fn test_default_settings() {
         let settings = AppSettings::default();
         assert_eq!(settings.theme, "oled");
-        assert_eq!(settings.notch_width, 200);
-        assert_eq!(settings.notch_height, 34);
-        assert_eq!(settings.border_radius, 17);
+        assert_eq!(settings.notch_width, 220);
+        assert_eq!(settings.notch_height, 32);
+        assert_eq!(settings.border_radius, 16);
         assert!(settings.fullscreen_autohide);
     }
 

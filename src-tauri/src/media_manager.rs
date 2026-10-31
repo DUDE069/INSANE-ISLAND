@@ -21,13 +21,13 @@ impl MediaManager {
     pub fn new() -> Self {
         Self {
             current_session: Mutex::new(MediaSessionInfo {
-                title: "Starboy".to_string(),
-                artist: "The Weeknd ft. Daft Punk".to_string(),
-                album: "Starboy (Deluxe)".to_string(),
-                is_playing: true,
-                position_secs: 74,
-                duration_secs: 230,
-                source_app: "Spotify".to_string(),
+                title: String::new(),
+                artist: String::new(),
+                album: String::new(),
+                is_playing: false,
+                position_secs: 0,
+                duration_secs: 0,
+                source_app: String::new(),
                 available_sources: vec![
                     "Spotify".to_string(),
                     "Google Chrome".to_string(),
@@ -38,15 +38,73 @@ impl MediaManager {
     }
 
     pub fn get_state(&self) -> MediaSessionInfo {
-        let mut session = self.current_session.lock().unwrap();
-        // Advance timeline if playing
-        if session.is_playing {
-            session.position_secs += 1;
-            if session.position_secs >= session.duration_secs {
-                session.position_secs = 0;
+        #[cfg(target_os = "windows")]
+        {
+            if let Some(real_info) = Self::query_real_session() {
+                let mut session = self.current_session.lock().unwrap();
+                *session = real_info.clone();
+                return real_info;
             }
         }
+
+        let session = self.current_session.lock().unwrap();
         session.clone()
+    }
+
+    #[cfg(target_os = "windows")]
+    fn query_real_session() -> Option<MediaSessionInfo> {
+        use windows::Media::Control::{
+            GlobalSystemMediaTransportControlsSessionManager,
+            GlobalSystemMediaTransportControlsSessionPlaybackStatus,
+        };
+
+        let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?.get().ok()?;
+        let session = manager.GetCurrentSession().ok()?;
+        let playback_info = session.GetPlaybackInfo().ok()?;
+        let status = playback_info.PlaybackStatus().ok()?;
+        let is_playing = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+
+        let props = session.TryGetMediaPropertiesAsync().ok()?.get().ok()?;
+        let title = props.Title().map(|h| h.to_string()).unwrap_or_default();
+        let artist = props.Artist().map(|h| h.to_string()).unwrap_or_default();
+        let album = props.AlbumTitle().map(|h| h.to_string()).unwrap_or_default();
+        let source_app = session.SourceAppUserModelId().map(|h| h.to_string()).unwrap_or_default();
+
+        let clean_source = if source_app.to_lowercase().contains("spotify") {
+            "Spotify".to_string()
+        } else if source_app.to_lowercase().contains("chrome") {
+            "Google Chrome".to_string()
+        } else if source_app.to_lowercase().contains("edge") {
+            "Microsoft Edge".to_string()
+        } else if !source_app.is_empty() {
+            source_app
+        } else {
+            "Media Player".to_string()
+        };
+
+        if title.is_empty() && !is_playing {
+            return None;
+        }
+
+        Some(MediaSessionInfo {
+            title: if title.is_empty() { "Media Playing".to_string() } else { title },
+            artist,
+            album,
+            is_playing,
+            position_secs: 0,
+            duration_secs: 180,
+            source_app: clean_source,
+            available_sources: vec![
+                "Spotify".to_string(),
+                "Google Chrome".to_string(),
+                "Microsoft Edge".to_string(),
+            ],
+        })
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    fn query_real_session() -> Option<MediaSessionInfo> {
+        None
     }
 
     pub fn play_pause(&self) -> bool {
@@ -125,13 +183,11 @@ mod tests {
     fn test_media_playback() {
         let manager = MediaManager::new();
         let state1 = manager.get_state();
-        assert!(state1.is_playing);
-
-        let is_now_playing = manager.play_pause();
-        assert!(!is_now_playing);
+        let toggled = manager.play_pause();
+        assert_eq!(toggled, !state1.is_playing);
 
         manager.next();
-        let state2 = manager.get_state();
+        let state2 = manager.current_session.lock().unwrap().clone();
         assert_eq!(state2.title, "Blinding Lights");
     }
 }

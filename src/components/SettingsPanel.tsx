@@ -182,6 +182,91 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
         />
       </div>
 
+      {/* Section: Notch Style & Glow Customization */}
+      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
+        <div className="flex items-center gap-2 font-medium text-white/90">
+          <Palette className="w-4 h-4 text-pink-400" />
+          <span>Notch Style & Ambient Glow</span>
+        </div>
+
+        {/* Style Selector */}
+        <div>
+          <div className="text-[11px] text-white/60 mb-1.5">Display Appearance</div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => onUpdateSettings({ notch_style: 'bezel', offset_y: 0 })}
+              className={`p-2 rounded-xl text-left border transition ${
+                (settings.notch_style || 'bezel') === 'bezel'
+                  ? 'bg-sky-500/20 border-sky-400 text-white font-medium'
+                  : 'bg-black/30 border-white/10 text-white/60 hover:text-white'
+              }`}
+            >
+              <div className="font-semibold text-xs">Laptop Bezel Blend</div>
+              <div className="text-[10px] opacity-70">Seamless curved notch connected to top bezel</div>
+            </button>
+            <button
+              onClick={() => onUpdateSettings({ notch_style: 'floating', offset_y: 8 })}
+              className={`p-2 rounded-xl text-left border transition ${
+                settings.notch_style === 'floating'
+                  ? 'bg-sky-500/20 border-sky-400 text-white font-medium'
+                  : 'bg-black/30 border-white/10 text-white/60 hover:text-white'
+              }`}
+            >
+              <div className="font-semibold text-xs">Floating Dynamic Island</div>
+              <div className="text-[10px] opacity-70">Rounded floating pill offset from screen top</div>
+            </button>
+          </div>
+        </div>
+
+        {/* Border Glow Colors */}
+        <div>
+          <div className="text-[11px] text-white/60 mb-1.5">Border Glow Animation</div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {[
+              { id: 'rainbow', name: 'Rainbow', gradient: 'from-sky-400 via-purple-500 to-pink-500' },
+              { id: 'cyan_purple', name: 'Neon', gradient: 'from-cyan-400 to-purple-600' },
+              { id: 'emerald', name: 'Cyberpunk', gradient: 'from-emerald-400 to-teal-500' },
+              { id: 'sunset', name: 'Sunset', gradient: 'from-orange-500 to-rose-500' },
+              { id: 'electric_blue', name: 'Electric', gradient: 'from-sky-400 to-blue-600' },
+              { id: 'white', name: 'White', gradient: 'from-white to-zinc-400' },
+              { id: 'off', name: 'None (Clean)', gradient: 'from-zinc-800 to-zinc-900' },
+            ].map((glow) => (
+              <button
+                key={glow.id}
+                onClick={() => onUpdateSettings({ border_glow: glow.id as any })}
+                className={`py-1 px-1.5 rounded-lg text-[10px] flex items-center gap-1.5 border transition ${
+                  (settings.border_glow || 'cyan_purple') === glow.id
+                    ? 'border-sky-400 bg-white/10 font-medium text-white'
+                    : 'border-white/5 bg-black/30 text-white/60 hover:border-white/20'
+                }`}
+              >
+                <span className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${glow.gradient} shrink-0`} />
+                <span className="truncate">{glow.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Auto-Collapse Speed */}
+        <div>
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/60">Mouse Leave Collapse Speed</span>
+            <span className="font-mono text-white/90">
+              {settings.auto_collapse_ms <= 100 ? 'Instant (100ms)' : `${settings.auto_collapse_ms}ms`}
+            </span>
+          </div>
+          <input
+            type="range"
+            min="50"
+            max="1500"
+            step="50"
+            value={settings.auto_collapse_ms}
+            onChange={(e) => onUpdateSettings({ auto_collapse_ms: Number(e.target.value) })}
+            className="w-full accent-sky-400 cursor-pointer"
+          />
+        </div>
+      </div>
+
       {/* Section: Behavior & Toggles */}
       <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-2.5">
         <label className="flex items-center justify-between cursor-pointer">

@@ -1,8 +1,14 @@
 export type Theme = 'oled' | 'acrylic' | 'light' | 'midnight';
 
-export type IslandState = 'idle' | 'status' | 'alert' | 'expanded';
+export type NotchStyle = 'bezel' | 'floating';
 
-export type TabType = 'home' | 'launcher' | 'system' | 'utilities' | 'media' | 'notes' | 'ai' | 'connect' | 'settings';
+export type BorderGlowStyle = 'rainbow' | 'cyan_purple' | 'emerald' | 'sunset' | 'electric_blue' | 'white' | 'off';
+
+export type IslandState = 'idle' | 'dock' | 'popover' | 'alert' | 'expanded';
+
+export type PopoverType = 'clipboard' | 'fileshelf' | 'apps' | 'notes' | 'media' | null;
+
+export type TabType = 'home' | 'launcher' | 'system' | 'utilities' | 'media' | 'notes' | 'ai' | 'connect' | 'personalization' | 'settings';
 
 export interface IslandAlert {
   id: string;
@@ -44,6 +50,8 @@ export interface SystemMetrics {
 
 export interface AppSettings {
   theme: Theme;
+  notch_style: NotchStyle;
+  border_glow: BorderGlowStyle;
   monitor_index: number;
   notch_width: number;
   notch_height: number;

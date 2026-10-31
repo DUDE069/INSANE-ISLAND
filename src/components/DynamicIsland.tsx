@@ -1,9 +1,13 @@
 import { useState, useRef, useEffect, type FC } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { AppSettings, IslandAlert, IslandState, MonitorInfo, TabType } from '../types';
+import { motion } from 'framer-motion';
+import { AppSettings, IslandAlert, IslandState, MonitorInfo, PopoverType, TabType } from '../types';
 import { HomePanel } from './HomePanel';
 import { SettingsPanel } from './SettingsPanel';
 import { UtilitiesHub } from './utilities/UtilitiesHub';
+import { ClipboardWidget } from './utilities/ClipboardWidget';
+import { FileShelfWidget } from './utilities/FileShelfWidget';
+import { NotesWidget } from './utilities/NotesWidget';
+import { AppsWidget } from './utilities/AppsWidget';
 import { SystemMonitorHub } from './system/SystemMonitorHub';
 import { MediaHub } from './media/MediaHub';
 import { AiHub } from './ai/AiHub';
@@ -13,10 +17,11 @@ import {
   Home, 
   Settings, 
   ChevronUp, 
-  Sparkles, 
   Battery, 
-  Clock,
-  Wrench,
+  Clipboard,
+  FolderDown,
+  Grid,
+  FileText,
   Activity,
   Music,
   Bot,
@@ -26,7 +31,10 @@ import {
   CheckCheck,
   AlertTriangle,
   Volume2,
-  Bell
+  Bell,
+  Maximize2,
+  Pin,
+  X
 } from 'lucide-react';
 
 interface DynamicIslandProps {
@@ -42,19 +50,21 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
   monitors,
   isFullscreen,
   onUpdateSettings,
-  setIgnoreCursorEvents,
 }) => {
   const [islandState, setIslandState] = useState<IslandState>('idle');
+  const [activePopover, setActivePopover] = useState<PopoverType>(null);
+  const [isPinned, setIsPinned] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [currentTime, setCurrentTime] = useState(new Date());
   const [activeAlert, setActiveAlert] = useState<IslandAlert | null>(null);
-  const [mediaPlaying, setMediaPlaying] = useState<{ isPlaying: boolean; title: string; artist: string }>({
+  const [mediaPlaying, setMediaPlaying] = useState<{ isPlaying: boolean; title: string; artist: string; source: string }>({
     isPlaying: false,
-    title: 'Starboy',
-    artist: 'The Weeknd',
+    title: '',
+    artist: '',
+    source: '',
   });
   const [batteryInfo, setBatteryInfo] = useState<{ percent: number; charging: boolean }>({
-    percent: 88,
+    percent: 98,
     charging: true,
   });
   const leaveTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -65,7 +75,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  // Real-time Event Listener for Dynamic Island Alerts (charging, battery, clipboard, media)
+  // Real-time Event Listener for Dynamic Island Alerts
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
@@ -74,13 +84,13 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
           const alert = event.payload;
           setActiveAlert(alert);
           setIslandState((prev) => {
-            if (prev !== 'expanded') {
+            if (prev !== 'expanded' && prev !== 'popover') {
               import('@tauri-apps/api/core').then(({ invoke }) => {
                 invoke('set_window_size', { width: 380, height: 56 }).catch(() => {});
               });
               return 'alert';
             }
-            return 'expanded';
+            return prev;
           });
 
           const timeout = setTimeout(() => {
@@ -107,26 +117,27 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     };
   }, []);
 
-  // Real-time Media & Hardware Telemetry Polling
+  // Real-time Media & Hardware Telemetry Polling (GSMTC)
   useEffect(() => {
     const pollRealtime = async () => {
       if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
         try {
           const { invoke } = await import('@tauri-apps/api/core');
-          // Media state
+          // Real Windows Media state
           const media = await invoke<any>('get_media_state');
           if (media) {
             setMediaPlaying({
-              isPlaying: media.is_playing,
-              title: media.title,
-              artist: media.artist,
+              isPlaying: Boolean(media.is_playing && media.title && media.title.trim().length > 0),
+              title: media.title || '',
+              artist: media.artist || '',
+              source: media.source_app || '',
             });
           }
           // Hardware metrics
           const metrics = await invoke<any>('get_system_metrics');
           if (metrics) {
             setBatteryInfo({
-              percent: metrics.battery_percent ?? 88,
+              percent: metrics.battery_percent ?? 98,
               charging: metrics.battery_charging,
             });
           }
@@ -134,11 +145,11 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
       }
     };
     pollRealtime();
-    const interval = setInterval(pollRealtime, 1500);
+    const interval = setInterval(pollRealtime, 1200);
     return () => clearInterval(interval);
   }, []);
 
-  // Global Ctrl+K listener to trigger Command Palette (Feature 46)
+  // Global Ctrl+K listener to trigger Command Palette
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -156,18 +167,68 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Handle Fullscreen auto-hide (Feature 44)
+  // Handle Fullscreen auto-hide
   if (settings.fullscreen_autohide && isFullscreen) {
     return null;
   }
 
-  // Mouse Enter: expand notch and adapt window size
+  // Mouse Enter: expand to Horizontal Quick Island Dock (NOT full window!)
   const handleMouseEnter = async () => {
     if (leaveTimerRef.current) {
       clearTimeout(leaveTimerRef.current);
       leaveTimerRef.current = null;
     }
+    if (islandState === 'idle' || islandState === 'alert') {
+      setIslandState('dock');
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          await invoke('set_window_size', { width: 500, height: 50 });
+        } catch {}
+      }
+    }
+  };
+
+  // Mouse Leave: instantly collapse after slight buffer
+  const handleMouseLeave = () => {
+    if (islandState === 'expanded' && isPinned) return; // Keep open if pinned
+    leaveTimerRef.current = setTimeout(async () => {
+      setIslandState('idle');
+      setActivePopover(null);
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          await invoke('set_window_size', { width: 260, height: 48 });
+        } catch {}
+      }
+    }, islandState === 'expanded' ? 300 : (settings.auto_collapse_ms || 100));
+  };
+
+  // Open specific popover
+  const handleOpenPopover = async (type: PopoverType) => {
+    setActivePopover(type);
+    setIslandState('popover');
+    let width = 400;
+    let height = 360;
+    if (type === 'clipboard') { width = 380; height = 400; }
+    else if (type === 'fileshelf') { width = 440; height = 280; }
+    else if (type === 'apps') { width = 380; height = 230; }
+    else if (type === 'notes') { width = 380; height = 320; }
+    else if (type === 'media') { width = 380; height = 240; }
+
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        await invoke('set_window_size', { width, height });
+      } catch {}
+    }
+  };
+
+  // Open full expanded dashboard
+  const handleOpenDashboard = async (tab: TabType = 'home') => {
+    setActiveTab(tab);
     setIslandState('expanded');
+    setActivePopover(null);
     if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
       try {
         const { invoke } = await import('@tauri-apps/api/core');
@@ -176,24 +237,23 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     }
   };
 
-  // Mouse Leave: auto-collapse after delay and shrink window
-  const handleMouseLeave = () => {
-    leaveTimerRef.current = setTimeout(async () => {
-      setIslandState('idle');
-      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
-        try {
-          const { invoke } = await import('@tauri-apps/api/core');
-          await invoke('set_window_size', { width: 260, height: 48 });
-        } catch {}
-      }
-    }, settings.auto_collapse_ms);
+  // Close back to idle
+  const handleCloseToIdle = async () => {
+    setIslandState('idle');
+    setActivePopover(null);
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        await invoke('set_window_size', { width: 260, height: 48 });
+      } catch {}
+    }
   };
 
   // Theme Class Resolver
   const getThemeClasses = () => {
     switch (settings.theme) {
       case 'acrylic':
-        return 'bg-zinc-950/85 backdrop-blur-2xl border-white/20';
+        return 'bg-zinc-950/90 backdrop-blur-2xl border-white/20';
       case 'midnight':
         return 'bg-[#080d1a]/95 backdrop-blur-2xl border-sky-500/30';
       case 'light':
@@ -204,7 +264,27 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     }
   };
 
-  // Alert icon resolver
+  // Ambient Border Glow Resolver
+  const getGlowGradient = () => {
+    switch (settings.border_glow) {
+      case 'cyan_purple':
+        return 'bg-[conic-gradient(from_0deg,#06b6d4_0deg,#8b5cf6_90deg,#ec4899_180deg,#3b82f6_270deg,#06b6d4_360deg)]';
+      case 'emerald':
+        return 'bg-[conic-gradient(from_0deg,#10b981_0deg,#059669_90deg,#14b8a6_180deg,#84cc16_270deg,#10b981_360deg)]';
+      case 'sunset':
+        return 'bg-[conic-gradient(from_0deg,#f97316_0deg,#ec4899_90deg,#e11d48_180deg,#fbbf24_270deg,#f97316_360deg)]';
+      case 'electric_blue':
+        return 'bg-[conic-gradient(from_0deg,#38bdf8_0deg,#2563eb_90deg,#60a5fa_180deg,#1d4ed8_270deg,#38bdf8_360deg)]';
+      case 'white':
+        return 'bg-[conic-gradient(from_0deg,rgba(255,255,255,0.8)_0deg,rgba(255,255,255,0.2)_180deg,rgba(255,255,255,0.8)_360deg)]';
+      case 'off':
+        return 'hidden';
+      case 'rainbow':
+      default:
+        return 'bg-[conic-gradient(from_0deg,#38bdf8_0deg,#a855f7_90deg,#ec4899_180deg,#10b981_270deg,#38bdf8_360deg)]';
+    }
+  };
+
   const getAlertIcon = (iconType: string) => {
     switch (iconType) {
       case 'Zap':
@@ -229,27 +309,13 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     }
   };
 
-  const getAlertBg = (type: string) => {
-    switch (type) {
-      case 'charging':
-        return 'bg-amber-500/25 border border-amber-400/40 text-amber-300';
-      case 'battery':
-        return 'bg-emerald-500/25 border border-emerald-400/40 text-emerald-300';
-      case 'clipboard':
-        return 'bg-sky-500/25 border border-sky-400/40 text-sky-300';
-      case 'media':
-        return 'bg-purple-500/25 border border-purple-400/40 text-purple-300';
-      default:
-        return 'bg-white/10 border border-white/20 text-white';
-    }
-  };
+  const isBezel = (settings.notch_style || 'bezel') === 'bezel';
 
-  // Animation variants with tuned spring physics (60 FPS liquid morphology)
   const springTransition = {
     type: 'spring' as const,
-    stiffness: 450,
-    damping: 32,
-    mass: 0.8,
+    stiffness: 500,
+    damping: 34,
+    mass: 0.7,
   };
 
   return (
@@ -259,62 +325,85 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
         transition={springTransition}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        onClick={() => {
-          if (islandState === 'idle' || islandState === 'alert') {
-            setIslandState('expanded');
-            if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
-              import('@tauri-apps/api/core').then(({ invoke }) => {
-                invoke('set_window_size', { width: 640, height: 480 }).catch(() => {});
-              });
-            }
-          }
-        }}
         style={{
-          borderRadius: islandState === 'expanded' ? 28 : settings.border_radius,
-          marginTop: settings.offset_y,
+          borderRadius:
+            islandState === 'expanded'
+              ? 28
+              : islandState === 'popover'
+              ? 22
+              : isBezel
+              ? '0 0 18px 18px'
+              : settings.border_radius,
+          marginTop: isBezel && (islandState === 'idle' || islandState === 'dock') ? 0 : settings.offset_y,
           width:
             islandState === 'expanded'
               ? 580
+              : islandState === 'popover'
+              ? activePopover === 'fileshelf' ? 420 : 360
+              : islandState === 'dock'
+              ? 460
               : islandState === 'alert'
               ? 360
-              : islandState === 'status'
-              ? 320
               : settings.notch_width,
           height:
             islandState === 'expanded'
               ? 450
+              : islandState === 'popover'
+              ? activePopover === 'clipboard' ? 380 : activePopover === 'fileshelf' ? 260 : 220
+              : islandState === 'dock'
+              ? 38
               : islandState === 'alert'
               ? 44
-              : islandState === 'status'
-              ? 38
               : settings.notch_height,
         }}
-        className={`relative group overflow-hidden cursor-pointer shadow-[0_8px_30px_rgba(0,0,0,0.8),0_0_20px_rgba(56,189,248,0.2)] hover:shadow-[0_12px_45px_rgba(0,0,0,0.9),0_0_35px_rgba(168,85,247,0.35)] transition-shadow ${
-          islandState === 'expanded' ? 'cursor-default' : ''
+        className={`relative group overflow-visible cursor-pointer shadow-[0_8px_30px_rgba(0,0,0,0.8)] transition-shadow ${
+          islandState === 'expanded' || islandState === 'popover' ? 'cursor-default' : ''
         }`}
       >
-        {/* Continuous Moving Radiant Glowing Light Beam */}
-        <div className="absolute -inset-[2px] rounded-[inherit] overflow-hidden pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity">
-          <div className="absolute inset-[-150%] animate-border-beam bg-[conic-gradient(from_0deg,#38bdf8_0deg,#a855f7_90deg,#ec4899_180deg,#10b981_270deg,#38bdf8_360deg)] opacity-70 blur-[1px]" />
-        </div>
+        {/* Laptop Bezel Blend: Concave Smooth Ear Wings (Left & Right) matching Image 1 */}
+        {isBezel && (islandState === 'idle' || islandState === 'dock') && (
+          <>
+            {/* Left Concave Fillet */}
+            <svg
+              className="absolute -left-3 top-0 w-3 h-3 pointer-events-none fill-black z-30 drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]"
+              viewBox="0 0 12 12"
+            >
+              <path d="M0,0 C6.6,0 12,5.4 12,12 L12,0 Z" />
+            </svg>
+            {/* Right Concave Fillet */}
+            <svg
+              className="absolute -right-3 top-0 w-3 h-3 pointer-events-none fill-black z-30 drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]"
+              viewBox="0 0 12 12"
+            >
+              <path d="M12,0 C5.4,0 0,5.4 0,12 L0,0 Z" />
+            </svg>
+          </>
+        )}
+
+        {/* Ambient Moving Border Beam Glow */}
+        {settings.border_glow !== 'off' && (
+          <div className="absolute -inset-[1.5px] rounded-[inherit] overflow-hidden pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity z-0">
+            <div className={`absolute inset-[-150%] animate-border-beam ${getGlowGradient()} opacity-70 blur-[1px]`} />
+          </div>
+        )}
 
         {/* Inner Mask matching theme background */}
-        <div className={`absolute inset-[1.5px] rounded-[inherit] ${getThemeClasses()} pointer-events-none`} />
+        <div className={`absolute inset-[1px] rounded-[inherit] ${getThemeClasses()} pointer-events-none z-10`} />
 
         {/* Dynamic Content Layers */}
-        <div className="relative z-10 w-full h-full">
-          {/* State: REAL-TIME NOTIFICATION ALERT */}
+        <div className="relative z-20 w-full h-full">
+
+          {/* 1. STATE: REAL-TIME NOTIFICATION ALERT */}
           {islandState === 'alert' && activeAlert && (
             <motion.div
               key="alert"
-              initial={{ opacity: 0, scale: 0.92, y: -2 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: -2 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
               className="w-full h-full px-3.5 flex items-center justify-between text-white text-xs"
             >
               <div className="flex items-center gap-2.5 truncate">
-                <div className={`p-1.5 rounded-full ${getAlertBg(activeAlert.type)} shrink-0`}>
+                <div className="p-1.5 rounded-full bg-white/10 border border-white/20 shrink-0">
                   {getAlertIcon(activeAlert.icon || activeAlert.type)}
                 </div>
                 <div className="truncate">
@@ -323,332 +412,326 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0 pl-2">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
-                </span>
-                <span className="text-[10px] font-mono text-sky-400 font-medium">REA</span>
+              <div className="flex items-center gap-1 shrink-0 pl-2">
+                <span className="text-[10px] font-mono text-emerald-400 font-bold uppercase tracking-wider">INSANE</span>
               </div>
             </motion.div>
           )}
 
-          {/* State: IDLE CAPSULE (Shows standard or Now-Playing media) */}
+          {/* 2. STATE: RESTING BEZEL NOTCH (Matching Image 1) */}
           {islandState === 'idle' && (
             <motion.div
               key="idle"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="w-full h-full px-3.5 flex items-center justify-between text-white text-xs font-medium"
-              style={{ width: settings.notch_width, height: settings.notch_height }}
+              className="w-full h-full px-3 flex items-center justify-between text-white text-xs font-medium"
             >
+              {/* Left: Digital Clock matching Image 1 */}
+              <div className="font-mono text-[11px] font-medium tracking-tight text-white/90 shrink-0">
+                {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+              </div>
+
+              {/* Middle: Media ticker or INSANE branding */}
               {mediaPlaying.isPlaying ? (
-                /* Dynamic Island Now-Playing Mode */
-                <div className="w-full flex items-center justify-between gap-2 truncate">
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="w-4 h-4 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center animate-[spin_4s_linear_infinite]">
-                      <Music className="w-2.5 h-2.5 text-emerald-400" />
-                    </div>
-                  </div>
-
-                  <div className="truncate text-center text-[10px] text-white/90 font-medium px-1">
-                    {mediaPlaying.title}
-                  </div>
-
-                  {/* 4-bar dynamic audio equalizer */}
-                  <div className="flex items-end gap-0.5 h-3 shrink-0">
+                <div className="flex items-center gap-1.5 truncate max-w-[110px] px-1 text-[10px] text-white/80">
+                  <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                  <span className="truncate">{mediaPlaying.title}</span>
+                  <div className="flex items-end gap-0.5 h-2 shrink-0">
                     <span className="w-0.5 bg-emerald-400 rounded-full animate-wave-1" />
                     <span className="w-0.5 bg-sky-400 rounded-full animate-wave-2" />
                     <span className="w-0.5 bg-purple-400 rounded-full animate-wave-3" />
-                    <span className="w-0.5 bg-emerald-400 rounded-full animate-wave-4" />
                   </div>
                 </div>
               ) : (
-                /* Dynamic Island Telemetry Mode */
-                <>
-                  {/* Left: Cyan Status Dot & Logo */}
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
-                    </span>
-                    <span className="font-semibold text-[11px] tracking-wide text-white/90">REA</span>
-                  </div>
-
-                  {/* Middle: Subtle Time */}
-                  <div className="flex items-center gap-1 font-mono text-[11px] text-white/70">
-                    <Clock className="w-3 h-3 text-white/40" />
-                    <span>
-                      {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-
-                  {/* Right: Live Battery & Charging Status */}
-                  <div className={`flex items-center gap-1 text-[10px] font-medium shrink-0 ${batteryInfo.charging ? 'text-amber-400' : 'text-emerald-400'}`}>
-                    {batteryInfo.charging ? (
-                      <Zap className="w-3 h-3 text-amber-400 fill-amber-400/50" />
-                    ) : (
-                      <Battery className="w-3.5 h-3.5 text-emerald-400" />
-                    )}
-                    <span>{batteryInfo.percent}%</span>
-                  </div>
-                </>
+                <div className="text-[9px] tracking-widest font-bold text-white/40 uppercase">
+                  INSANE
+                </div>
               )}
+
+              {/* Right: Green charging bolt + Battery capsule with fill + percentage number matching Image 1 */}
+              <div className="flex items-center gap-1.5 text-[11px] font-mono text-white/90 shrink-0">
+                {batteryInfo.charging && (
+                  <Zap className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 animate-pulse" />
+                )}
+                <div className="relative w-5 h-2.5 rounded-[3px] border border-white/50 p-[1px] flex items-center">
+                  <div
+                    className={`h-full rounded-[1px] ${batteryInfo.percent > 20 ? 'bg-emerald-400' : 'bg-rose-500'}`}
+                    style={{ width: `${Math.min(Math.max(batteryInfo.percent, 10), 100)}%` }}
+                  />
+                  <div className="absolute -right-[3px] top-[2px] w-[2px] h-[4px] bg-white/50 rounded-r-[1px]" />
+                </div>
+                <span className="font-semibold text-white/95">{batteryInfo.percent}</span>
+              </div>
             </motion.div>
           )}
 
-          {/* State: EXPANDED DASHBOARD */}
-          {islandState === 'expanded' && (
-          <motion.div
-            key="expanded"
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.15 }}
-            className="w-full h-full p-3.5 flex flex-col justify-between"
-          >
-            {/* Top Bar: Island Logo, Navigation Tabs & Collapse Button */}
-            <div className="flex items-center justify-between pb-2 border-b border-white/10 shrink-0">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
-                  <Sparkles className="w-3.5 h-3.5" />
+          {/* 3. STATE: HORIZONTAL QUICK ISLAND DOCK (On Hover) */}
+          {islandState === 'dock' && (
+            <motion.div
+              key="dock"
+              initial={{ opacity: 0, scaleX: 0.8 }}
+              animate={{ opacity: 1, scaleX: 1 }}
+              exit={{ opacity: 0, scaleX: 0.8 }}
+              className="w-full h-full px-2.5 flex items-center justify-between text-white"
+            >
+              {/* Left Logo & Clock */}
+              <div className="flex items-center gap-2 shrink-0 font-mono text-[11px] text-white/80">
+                <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider">INSANE</span>
+                <span className="text-white/40">·</span>
+                <span>{currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
+              </div>
+
+              {/* Center Quick Action Buttons */}
+              <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-lg border border-white/10">
+                <button
+                  onClick={() => handleOpenPopover('clipboard')}
+                  className="p-1 rounded-md hover:bg-white/15 text-white/70 hover:text-sky-300 transition"
+                  title="Searchable Clipboard History"
+                >
+                  <Clipboard className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => handleOpenPopover('fileshelf')}
+                  className="p-1 rounded-md hover:bg-white/15 text-white/70 hover:text-yellow-300 transition"
+                  title="File Parking Shelf (Drag & Drop)"
+                >
+                  <FolderDown className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => handleOpenPopover('apps')}
+                  className="p-1 rounded-md hover:bg-white/15 text-white/70 hover:text-emerald-300 transition"
+                  title="Frequently Used Apps"
+                >
+                  <Grid className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => handleOpenPopover('notes')}
+                  className="p-1 rounded-md hover:bg-white/15 text-white/70 hover:text-purple-300 transition"
+                  title="Quick Notes Scratchpad"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                </button>
+                {mediaPlaying.isPlaying && (
+                  <button
+                    onClick={() => handleOpenPopover('media')}
+                    className="p-1 rounded-md bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition flex items-center gap-1"
+                    title={mediaPlaying.title}
+                  >
+                    <Music className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  onClick={() => handleOpenDashboard('home')}
+                  className="p-1 rounded-md hover:bg-white/15 text-white/70 hover:text-white transition"
+                  title="Expand Full Dashboard"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => handleOpenDashboard('settings')}
+                  className="p-1 rounded-md hover:bg-white/15 text-white/70 hover:text-white transition"
+                  title="Personalization & Settings"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Right: Battery */}
+              <div className="flex items-center gap-1 font-mono text-[11px] text-white/80 shrink-0">
+                {batteryInfo.charging && <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />}
+                <span>{batteryInfo.percent}%</span>
+              </div>
+            </motion.div>
+          )}
+
+          {/* 4. STATE: SPECIFIC TOOL POPOVER */}
+          {islandState === 'popover' && (
+            <motion.div
+              key="popover"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="w-full h-full p-3 flex flex-col justify-between overflow-hidden"
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between pb-2 border-b border-white/10 shrink-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-xs text-white uppercase tracking-wider">
+                    {activePopover === 'clipboard' && 'Clipboard History'}
+                    {activePopover === 'fileshelf' && 'File Parking Shelf'}
+                    {activePopover === 'apps' && 'Recent Applications'}
+                    {activePopover === 'notes' && 'Quick Scratchpad'}
+                    {activePopover === 'media' && 'Now Playing'}
+                  </span>
                 </div>
-                <span className="font-bold text-xs tracking-wide text-white">REA Dynamic Island</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => handleOpenDashboard(activePopover === 'notes' ? 'notes' : 'home')}
+                    className="p-1 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition"
+                    title="Open Full Dashboard"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={handleCloseToIdle}
+                    className="p-1 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition"
+                    title="Close"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
-              {/* Navigation Pill Tabs */}
-              <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
-                <button
-                  onClick={() => setActiveTab('launcher')}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                    activeTab === 'launcher'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
-                  }`}
-                  title="Command Palette (Ctrl+K)"
-                >
-                  <Search className="w-3 h-3 text-sky-400" />
-                  <span>Launch</span>
-                </button>
+              {/* Body */}
+              <div className="flex-1 overflow-y-auto mt-2 pr-0.5">
+                {activePopover === 'clipboard' && <ClipboardWidget />}
+                {activePopover === 'fileshelf' && <FileShelfWidget />}
+                {activePopover === 'apps' && <AppsWidget onClose={handleCloseToIdle} />}
+                {activePopover === 'notes' && <NotesWidget />}
+                {activePopover === 'media' && <MediaHub />}
+              </div>
+            </motion.div>
+          )}
 
-                <button
-                  onClick={() => setActiveTab('home')}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                    activeTab === 'home'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Home className="w-3 h-3" />
-                  <span>Home</span>
-                </button>
+          {/* 5. STATE: EXPANDED FULL DASHBOARD (Matching Image 2) */}
+          {islandState === 'expanded' && (
+            <motion.div
+              key="expanded"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.15 }}
+              className="w-full h-full p-3.5 flex flex-col justify-between"
+            >
+              {/* Top Bar: Brand, Active Tab Info, Battery, Settings & Close matching Image 2 */}
+              <div className="flex items-center justify-between pb-2 border-b border-white/10 shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-6 h-6 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400 font-bold text-xs">
+                    I
+                  </div>
+                  <span className="font-bold text-sm tracking-wide text-white capitalize">{activeTab}</span>
+                  <span className="text-white/30">|</span>
+                  <span className="text-xs text-white/50 font-medium">
+                    {currentTime.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}
+                  </span>
+                </div>
 
-                <button
-                  onClick={() => setActiveTab('system')}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                    activeTab === 'system'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Activity className="w-3 h-3" />
-                  <span>System</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  {/* Battery Pill */}
+                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-white/90">
+                    <span>{batteryInfo.percent}%</span>
+                    <div className="relative w-4 h-2 rounded-[2px] border border-white/40 p-[0.5px]">
+                      <div className="h-full bg-emerald-400 rounded-[1px]" style={{ width: `${batteryInfo.percent}%` }} />
+                    </div>
+                    {batteryInfo.charging && <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />}
+                  </div>
 
-                <button
-                  onClick={() => setActiveTab('utilities')}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                    activeTab === 'utilities'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Wrench className="w-3 h-3" />
-                  <span>Utilities</span>
-                </button>
+                  <button
+                    onClick={() => setIsPinned(!isPinned)}
+                    className={`p-1.5 rounded-lg border transition ${
+                      isPinned
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-400/30'
+                        : 'border-white/10 bg-white/5 text-white/60 hover:text-white'
+                    }`}
+                    title={isPinned ? 'Unpin Dashboard (Auto-Collapses on mouse leave)' : 'Pin Dashboard Open'}
+                  >
+                    <Pin className={`w-3.5 h-3.5 ${isPinned ? 'fill-amber-300' : ''}`} />
+                  </button>
 
-                <button
-                  onClick={() => setActiveTab('media')}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                    activeTab === 'media'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Music className="w-3 h-3" />
-                  <span>Media</span>
-                </button>
+                  <button
+                    onClick={() => setActiveTab('settings')}
+                    className={`p-1.5 rounded-lg border transition ${
+                      activeTab === 'settings'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-400/30'
+                        : 'border-white/10 bg-white/5 text-white/60 hover:text-white'
+                    }`}
+                    title="Settings & Personalization"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                  </button>
 
-                <button
-                  onClick={() => setActiveTab('ai' as any)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                    activeTab === 'ai'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Bot className="w-3 h-3" />
-                  <span>AI</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('connect')}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                    activeTab === 'connect'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Share2 className="w-3 h-3" />
-                  <span>Connect</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('settings')}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                    activeTab === 'settings'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Settings className="w-3 h-3" />
-                  <span>Settings</span>
-                </button>
+                  <button
+                    onClick={handleCloseToIdle}
+                    className="p-1.5 rounded-lg border border-white/10 bg-white/5 text-white/60 hover:text-white hover:bg-rose-500/20 hover:border-rose-400/30 transition"
+                    title="Minimize Notch"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
-              {/* Collapse Trigger */}
-              <button
-                onClick={async () => {
-                  setIslandState('idle');
-                  await setIgnoreCursorEvents(true);
-                }}
-                className="p-1 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition"
-                title="Collapse Notch"
-              >
-                <ChevronUp className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Scrollable Center Content Area */}
-            <div className="flex-1 overflow-y-auto my-2 pr-1">
-              <AnimatePresence mode="wait">
+              {/* Main Content Area */}
+              <div className="flex-1 overflow-y-auto my-2.5 pr-1">
+                {activeTab === 'home' && <HomePanel />}
                 {activeTab === 'launcher' && (
-                  <motion.div
-                    key="tab-launcher"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                    className="h-full"
-                  >
-                    <CommandPalette
-                      onNavigateTab={(tab) => setActiveTab(tab)}
-                      onClose={() => setActiveTab('home')}
-                    />
-                  </motion.div>
+                  <CommandPalette
+                    onClose={handleCloseToIdle}
+                    onNavigateTab={(tab) => setActiveTab(tab as TabType)}
+                  />
                 )}
-
-                {activeTab === 'home' && (
-                  <motion.div
-                    key="tab-home"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                  >
-                    <HomePanel />
-                  </motion.div>
-                )}
-
-                {activeTab === 'system' && (
-                  <motion.div
-                    key="tab-system"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                  >
-                    <SystemMonitorHub minimalMode={settings.minimal_resource_mode} />
-                  </motion.div>
-                )}
-
-                {activeTab === 'utilities' && (
-                  <motion.div
-                    key="tab-utilities"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                  >
-                    <UtilitiesHub />
-                  </motion.div>
-                )}
-
-                {activeTab === 'media' && (
-                  <motion.div
-                    key="tab-media"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                  >
-                    <MediaHub />
-                  </motion.div>
-                )}
-
-                {(activeTab as string) === 'ai' && (
-                  <motion.div
-                    key="tab-ai"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                  >
-                    <AiHub />
-                  </motion.div>
-                )}
-
-                {activeTab === 'connect' && (
-                  <motion.div
-                    key="tab-connect"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                  >
-                    <ConnectHub />
-                  </motion.div>
-                )}
-
+                {activeTab === 'system' && <SystemMonitorHub />}
+                {activeTab === 'utilities' && <UtilitiesHub />}
+                {activeTab === 'media' && <MediaHub />}
+                {activeTab === 'notes' && <NotesWidget />}
+                {activeTab === 'ai' && <AiHub />}
+                {activeTab === 'connect' && <ConnectHub />}
                 {activeTab === 'settings' && (
-                  <motion.div
-                    key="tab-settings"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                  >
-                    <SettingsPanel
-                      settings={settings}
-                      monitors={monitors}
-                      onUpdateSettings={onUpdateSettings}
-                    />
-                  </motion.div>
+                  <SettingsPanel
+                    settings={settings}
+                    monitors={monitors}
+                    onUpdateSettings={onUpdateSettings}
+                  />
                 )}
-              </AnimatePresence>
-            </div>
-
-            {/* Bottom Status / Milestone Indicator */}
-            <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-white/40 shrink-0">
-              <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>REA Notch Production Ready · 60 FPS Fluid Springs</span>
               </div>
-              <div className="font-mono">Tauri 2 + React 19</div>
-            </div>
-          </motion.div>
-        )}
+
+              {/* Bottom Dock Navigation matching Image 2 */}
+              <div className="pt-2 border-t border-white/10 shrink-0 flex items-center justify-center">
+                <div className="flex items-center gap-1 bg-white/5 p-1 rounded-2xl border border-white/10 max-w-full overflow-x-auto">
+                  {[
+                    { id: 'home', icon: Home, label: 'Home' },
+                    { id: 'utilities', icon: Clipboard, label: 'Clipboard' },
+                    { id: 'system', icon: Activity, label: 'System' },
+                    { id: 'media', icon: Music, label: 'Media' },
+                    { id: 'notes', icon: FileText, label: 'Notes' },
+                    { id: 'ai', icon: Bot, label: 'AI' },
+                    { id: 'connect', icon: Share2, label: 'Connect' },
+                    { id: 'launcher', icon: Search, label: 'Launch' },
+                    { id: 'settings', icon: Settings, label: 'Settings' },
+                  ].map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id as TabType)}
+                        className={`relative p-2 rounded-xl transition ${
+                          isActive
+                            ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
+                            : 'text-white/50 hover:text-white hover:bg-white/5 border border-transparent'
+                        }`}
+                        title={tab.label}
+                      >
+                        <Icon className="w-4 h-4" />
+                        {isActive && (
+                          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-sky-400" />
+                        )}
+                      </button>
+                    );
+                  })}
+                  <div className="w-[1px] h-4 bg-white/10 mx-0.5" />
+                  <button
+                    onClick={handleCloseToIdle}
+                    className="p-2 rounded-xl text-white/40 hover:text-white hover:bg-white/5 transition"
+                    title="Minimize"
+                  >
+                    <ChevronUp className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
         </div>
       </motion.div>
     </div>

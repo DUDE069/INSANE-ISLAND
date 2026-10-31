@@ -70,7 +70,12 @@ export const FileShelfWidget: FC = () => {
           files.map((file) => (
             <div
               key={file.id}
-              className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5 hover:border-white/15 transition group"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', file.name);
+              }}
+              className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5 hover:border-sky-400/40 hover:bg-sky-500/10 cursor-grab active:cursor-grabbing transition group"
+              title="Drag this file to any open window or application"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <File className="w-4 h-4 text-sky-400 shrink-0" />

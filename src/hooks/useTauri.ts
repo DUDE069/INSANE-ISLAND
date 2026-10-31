@@ -7,14 +7,16 @@ const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 export function useTauri() {
   const [settings, setSettings] = useState<AppSettings>({
     theme: 'oled',
+    notch_style: 'bezel',
+    border_glow: 'cyan_purple',
     monitor_index: 0,
-    notch_width: 200,
-    notch_height: 34,
-    border_radius: 17,
+    notch_width: 220,
+    notch_height: 32,
+    border_radius: 16,
     offset_y: 0,
     fullscreen_autohide: true,
     global_shortcut: 'Ctrl+Shift+Space',
-    auto_collapse_ms: 3000,
+    auto_collapse_ms: 100,
     minimal_resource_mode: false,
   });
 

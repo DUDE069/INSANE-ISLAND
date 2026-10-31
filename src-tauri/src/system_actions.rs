@@ -55,6 +55,10 @@ impl SystemActionsManager {
                 "settings" => Command::new("explorer.exe").arg("ms-settings:").spawn(),
                 "control" => Command::new("control.exe").spawn(),
                 "snipping" => Command::new("explorer.exe").arg("ms-screenclip:").spawn(),
+                "chrome" => Command::new("chrome.exe").spawn().or_else(|_| Command::new("explorer.exe").arg("https://google.com").spawn()),
+                "edge" => Command::new("msedge.exe").spawn(),
+                "code" => Command::new("code.cmd").spawn().or_else(|_| Command::new("code.exe").spawn()),
+                "spotify" => Command::new("spotify.exe").spawn().or_else(|_| Command::new("explorer.exe").arg("spotify:").spawn()),
                 custom => {
                     if custom.starts_with("http://") || custom.starts_with("https://") {
                         Command::new("explorer.exe").arg(custom).spawn()
@@ -133,6 +137,30 @@ impl SystemActionsManager {
                 category: "System Tools".into(),
                 icon: "Folder".into(),
                 shortcut: Some("Win+E".into()),
+            },
+            LauncherItem {
+                id: "chrome".into(),
+                title: "Google Chrome".into(),
+                subtitle: "Fast web browser".into(),
+                category: "Applications".into(),
+                icon: "Globe".into(),
+                shortcut: None,
+            },
+            LauncherItem {
+                id: "code".into(),
+                title: "Visual Studio Code".into(),
+                subtitle: "Code editor and IDE".into(),
+                category: "Development".into(),
+                icon: "Code".into(),
+                shortcut: None,
+            },
+            LauncherItem {
+                id: "spotify".into(),
+                title: "Spotify".into(),
+                subtitle: "Music & podcast streaming".into(),
+                category: "Media".into(),
+                icon: "Music".into(),
+                shortcut: None,
             },
             LauncherItem {
                 id: "control".into(),
