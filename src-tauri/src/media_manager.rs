@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MediaSessionInfo {
@@ -14,51 +14,55 @@ pub struct MediaSessionInfo {
 }
 
 pub struct MediaManager {
-    current_session: Mutex<MediaSessionInfo>,
+    current_session: Arc<Mutex<MediaSessionInfo>>,
 }
 
 impl MediaManager {
     pub fn new() -> Self {
+        let initial_session = Arc::new(Mutex::new(MediaSessionInfo {
+            title: String::new(),
+            artist: String::new(),
+            album: String::new(),
+            is_playing: false,
+            position_secs: 0,
+            duration_secs: 180,
+            source_app: "Windows".to_string(),
+            available_sources: vec![
+                "Spotify".to_string(),
+                "Google Chrome".to_string(),
+                "Microsoft Edge".to_string(),
+            ],
+        }));
+
+        #[cfg(all(target_os = "windows", not(test)))]
+        {
+            let session_clone = initial_session.clone();
+            std::thread::spawn(move || {
+                use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+                let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+
+                loop {
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    if let Some(real_info) = Self::query_real_session() {
+                        if let Ok(mut session) = session_clone.lock() {
+                            *session = real_info;
+                        }
+                    } else if let Ok(mut session) = session_clone.lock() {
+                        session.is_playing = false;
+                        session.title = String::new();
+                        session.artist = String::new();
+                    }
+                }
+            });
+        }
+
         Self {
-            current_session: Mutex::new(MediaSessionInfo {
-                title: String::new(),
-                artist: String::new(),
-                album: String::new(),
-                is_playing: false,
-                position_secs: 0,
-                duration_secs: 0,
-                source_app: String::new(),
-                available_sources: vec![
-                    "Spotify".to_string(),
-                    "Google Chrome".to_string(),
-                    "Microsoft Edge".to_string(),
-                ],
-            }),
+            current_session: initial_session,
         }
     }
 
     pub fn get_state(&self) -> MediaSessionInfo {
-        #[cfg(all(target_os = "windows", not(test)))]
-        {
-            if let Some(real_info) = Self::query_real_session() {
-                let mut session = self.current_session.lock().unwrap();
-                *session = real_info.clone();
-                return real_info;
-            } else {
-                let mut session = self.current_session.lock().unwrap();
-                session.is_playing = false;
-                session.title = String::new();
-                session.artist = String::new();
-                session.album = String::new();
-                return session.clone();
-            }
-        }
-
-        #[cfg(any(not(target_os = "windows"), test))]
-        {
-            let session = self.current_session.lock().unwrap();
-            session.clone()
-        }
+        self.current_session.lock().unwrap().clone()
     }
 
     #[cfg(target_os = "windows")]
@@ -137,64 +141,18 @@ impl MediaManager {
     }
 
     pub fn play_pause(&self) -> bool {
-        #[cfg(all(target_os = "windows", not(test)))]
-        {
-            if let Some(session) = Self::get_active_session() {
-                if let Ok(async_op) = session.TryTogglePlayPauseAsync() {
-                    let _ = async_op.get();
-                } else {
-                    send_media_key(0xB3); // VK_MEDIA_PLAY_PAUSE
-                }
-            } else {
-                send_media_key(0xB3);
-            }
-        }
-        #[cfg(any(not(target_os = "windows"), test))]
-        {
-            send_media_key(0xB3);
-        }
-
+        send_media_key(0xB3); // VK_MEDIA_PLAY_PAUSE
         let mut session = self.current_session.lock().unwrap();
         session.is_playing = !session.is_playing;
         session.is_playing
     }
 
     pub fn next(&self) {
-        #[cfg(all(target_os = "windows", not(test)))]
-        {
-            if let Some(session) = Self::get_active_session() {
-                if let Ok(async_op) = session.TrySkipNextAsync() {
-                    let _ = async_op.get();
-                } else {
-                    send_media_key(0xB0); // VK_MEDIA_NEXT_TRACK
-                }
-            } else {
-                send_media_key(0xB0);
-            }
-        }
-        #[cfg(any(not(target_os = "windows"), test))]
-        {
-            send_media_key(0xB0);
-        }
+        send_media_key(0xB0); // VK_MEDIA_NEXT_TRACK
     }
 
     pub fn previous(&self) {
-        #[cfg(all(target_os = "windows", not(test)))]
-        {
-            if let Some(session) = Self::get_active_session() {
-                if let Ok(async_op) = session.TrySkipPreviousAsync() {
-                    let _ = async_op.get();
-                } else {
-                    send_media_key(0xB1); // VK_MEDIA_PREV_TRACK
-                }
-            } else {
-                send_media_key(0xB1);
-            }
-        }
-        #[cfg(any(not(target_os = "windows"), test))]
-        {
-            send_media_key(0xB1);
-        }
+        send_media_key(0xB1); // VK_MEDIA_PREV_TRACK
     }
 
     pub fn toggle_mute() {

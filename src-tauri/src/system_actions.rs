@@ -46,52 +46,49 @@ impl SystemActionsManager {
     pub fn toggle_night_light(enable: bool) -> Result<bool, String> {
         #[cfg(target_os = "windows")]
         {
-            use windows::Win32::Graphics::Gdi::{GetDC, ReleaseDC, HDC};
-            use windows::Win32::Foundation::HWND;
+            std::thread::spawn(move || {
+                use windows::Win32::Graphics::Gdi::{GetDC, ReleaseDC, HDC};
+                use windows::Win32::Foundation::HWND;
 
-            extern "system" {
-                fn SetDeviceGammaRamp(hdc: HDC, lpRamp: *const std::ffi::c_void) -> windows::Win32::Foundation::BOOL;
-            }
+                extern "system" {
+                    fn SetDeviceGammaRamp(hdc: HDC, lpRamp: *const std::ffi::c_void) -> windows::Win32::Foundation::BOOL;
+                }
 
-            unsafe {
-                let hdc = GetDC(HWND(std::ptr::null_mut()));
-                if !hdc.0.is_null() {
-                    #[repr(C)]
-                    struct GammaRamp {
-                        red: [u16; 256],
-                        green: [u16; 256],
-                        blue: [u16; 256],
-                    }
-
-                    let mut ramp = GammaRamp {
-                        red: [0; 256],
-                        green: [0; 256],
-                        blue: [0; 256],
-                    };
-
-                    for i in 0..256 {
-                        let val = ((i as u32 * 65535) / 255) as u16;
-                        if enable {
-                            // Warm 4200K amber night light: reduce blue to 68% and green to 86%
-                            ramp.red[i] = val;
-                            ramp.green[i] = ((val as f32) * 0.86) as u16;
-                            ramp.blue[i] = ((val as f32) * 0.68) as u16;
-                        } else {
-                            ramp.red[i] = val;
-                            ramp.green[i] = val;
-                            ramp.blue[i] = val;
+                unsafe {
+                    let hdc = GetDC(HWND(std::ptr::null_mut()));
+                    if !hdc.0.is_null() {
+                        #[repr(C)]
+                        struct GammaRamp {
+                            red: [u16; 256],
+                            green: [u16; 256],
+                            blue: [u16; 256],
                         }
-                    }
 
-                    let success = SetDeviceGammaRamp(hdc, &ramp as *const _ as *const _);
-                    let _ = ReleaseDC(HWND(std::ptr::null_mut()), hdc);
-                    if success.as_bool() {
-                        return Ok(enable);
+                        let mut ramp = GammaRamp {
+                            red: [0; 256],
+                            green: [0; 256],
+                            blue: [0; 256],
+                        };
+
+                        for i in 0..256 {
+                            let val = ((i as u32 * 65535) / 255) as u16;
+                            if enable {
+                                // Warm 4200K amber night light: reduce blue to 68% and green to 86%
+                                ramp.red[i] = val;
+                                ramp.green[i] = ((val as f32) * 0.86) as u16;
+                                ramp.blue[i] = ((val as f32) * 0.68) as u16;
+                            } else {
+                                ramp.red[i] = val;
+                                ramp.green[i] = val;
+                                ramp.blue[i] = val;
+                            }
+                        }
+
+                        let _ = SetDeviceGammaRamp(hdc, &ramp as *const _ as *const _);
+                        let _ = ReleaseDC(HWND(std::ptr::null_mut()), hdc);
                     }
                 }
-            }
-            // Fallback: trigger Windows Settings Night Light URI
-            let _ = Command::new("explorer").arg("ms-settings:nightlight").spawn();
+            });
             Ok(enable)
         }
         #[cfg(not(target_os = "windows"))]
