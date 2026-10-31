@@ -81,6 +81,15 @@ export const SystemMonitorHub: FC<SystemMonitorHubProps> = ({ minimalMode = fals
   const [isMuted, setIsMuted] = useState(false);
   const [audioVolume, setAudioVolume] = useState(50);
 
+  const handleToggleNightLight = async () => {
+    const nextState = !nightLightOn;
+    setNightLightOn(nextState);
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      await invoke('toggle_night_light', { enable: nextState });
+    } catch {}
+  };
+
   const handleToggleMute = async () => {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -167,7 +176,7 @@ export const SystemMonitorHub: FC<SystemMonitorHubProps> = ({ minimalMode = fals
         </button>
 
         <button
-          onClick={() => setNightLightOn(!nightLightOn)}
+          onClick={handleToggleNightLight}
           className={`flex items-center justify-center gap-1.5 p-2 rounded-xl border transition ${
             nightLightOn
               ? 'bg-amber-500/20 border-amber-400/30 text-amber-300'

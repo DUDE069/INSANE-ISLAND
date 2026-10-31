@@ -226,6 +226,11 @@ fn toggle_system_mute() -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn toggle_night_light(enable: bool) -> Result<bool, String> {
+    SystemActionsManager::toggle_night_light(enable)
+}
+
+#[tauri::command]
 fn adjust_system_volume(up: bool) -> Result<u8, String> {
     let (cur, _) = SystemPoller::query_volume();
     let next = if up { (cur + 2).min(100) } else { cur.saturating_sub(2) };
@@ -568,6 +573,7 @@ pub fn run() {
             set_system_volume,
             toggle_system_mute,
             adjust_system_volume,
+            toggle_night_light,
             get_ai_config,
             set_ai_credentials,
             query_ai,

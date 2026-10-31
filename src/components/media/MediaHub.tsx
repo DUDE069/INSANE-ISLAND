@@ -25,13 +25,13 @@ export interface MediaSessionInfo {
 
 export const MediaHub: FC = () => {
   const [media, setMedia] = useState<MediaSessionInfo>({
-    title: 'Starboy',
-    artist: 'The Weeknd ft. Daft Punk',
-    album: 'Starboy (Deluxe)',
-    is_playing: true,
-    position_secs: 74,
-    duration_secs: 230,
-    source_app: 'Spotify',
+    title: 'No Media Playing',
+    artist: 'Idle',
+    album: '',
+    is_playing: false,
+    position_secs: 0,
+    duration_secs: 180,
+    source_app: 'Windows',
     available_sources: ['Spotify', 'Google Chrome', 'Microsoft Edge'],
   });
 
@@ -80,8 +80,6 @@ export const MediaHub: FC = () => {
       await invoke('media_next');
       const res = await invoke<MediaSessionInfo>('get_media_state');
       if (res) setMedia(res);
-    } else {
-      setMedia(prev => ({ ...prev, title: 'Blinding Lights', artist: 'The Weeknd', position_secs: 0 }));
     }
   };
 
@@ -91,8 +89,6 @@ export const MediaHub: FC = () => {
       await invoke('media_previous');
       const res = await invoke<MediaSessionInfo>('get_media_state');
       if (res) setMedia(res);
-    } else {
-      setMedia(prev => ({ ...prev, title: 'Save Your Tears', artist: 'The Weeknd', position_secs: 0 }));
     }
   };
 
@@ -232,11 +228,13 @@ export const MediaHub: FC = () => {
         </button>
       </div>
 
-      {/* Compact Lyrics / Live Ticker (Feature 26) */}
+      {/* Live Track Ticker (Feature 26) */}
       <div className="bg-black/30 p-2.5 rounded-xl border border-white/5 flex items-center gap-2">
         <Volume2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
         <div className="text-[11px] text-white/70 italic truncate">
-          &ldquo;I&apos;m trying to put you in the worst mood, ah. P1 cleaner than your church shoes, ah...&rdquo;
+          {media.is_playing
+            ? `${media.title}${media.artist ? ` · ${media.artist}` : ''}`
+            : 'No media currently playing in Windows'}
         </div>
       </div>
     </div>

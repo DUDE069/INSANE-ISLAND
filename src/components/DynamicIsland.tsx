@@ -128,7 +128,12 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
           const media = await invoke<any>('get_media_state');
           if (media) {
             setMediaPlaying({
-              isPlaying: Boolean(media.is_playing && media.title && media.title.trim().length > 0),
+              isPlaying: Boolean(
+                media.is_playing &&
+                media.title &&
+                media.title.trim().length > 0 &&
+                media.title !== 'No Media Playing'
+              ),
               title: media.title || '',
               artist: media.artist || '',
               source: media.source_app || '',
@@ -321,6 +326,39 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     mass: 0.7,
   };
 
+  const earSize = 12;
+  const cornerRadius = 14;
+  const currentWidth =
+    islandState === 'expanded'
+      ? 580
+      : islandState === 'popover'
+      ? activePopover === 'fileshelf' ? 420 : 360
+      : islandState === 'dock'
+      ? 460
+      : islandState === 'alert'
+      ? 360
+      : settings.notch_width;
+
+  const currentHeight =
+    islandState === 'expanded'
+      ? 450
+      : islandState === 'popover'
+      ? activePopover === 'clipboard' ? 380 : activePopover === 'fileshelf' ? 260 : 220
+      : islandState === 'dock'
+      ? 38
+      : islandState === 'alert'
+      ? 44
+      : settings.notch_height;
+
+  const isBezelMode = isBezel && (islandState === 'idle' || islandState === 'dock');
+  const totalSvgWidth = currentWidth + 2 * earSize;
+
+  // Unified Bezel Notch (C1 Continuous Path: Left Ear -> Left Side -> Bottom Left Curve -> Bottom -> Bottom Right Curve -> Right Side -> Right Ear)
+  const bezelBodyPath = `M 0,0 C 6.6,0 12,5.4 12,12 L 12,${currentHeight - cornerRadius} A ${cornerRadius} ${cornerRadius} 0 0 0 ${12 + cornerRadius},${currentHeight} L ${12 + currentWidth - cornerRadius},${currentHeight} A ${cornerRadius} ${cornerRadius} 0 0 0 ${12 + currentWidth},${currentHeight - cornerRadius} L ${12 + currentWidth},12 C ${12 + currentWidth},5.4 ${12 + currentWidth + 5.4},0 ${totalSvgWidth},0 L 0,0 Z`;
+
+  // Exposed screen border path (NO top edge glow, ONLY ears, sides and bottom!)
+  const bezelBorderPath = `M 0,0 C 6.6,0 12,5.4 12,12 L 12,${currentHeight - cornerRadius} A ${cornerRadius} ${cornerRadius} 0 0 0 ${12 + cornerRadius},${currentHeight} L ${12 + currentWidth - cornerRadius},${currentHeight} A ${cornerRadius} ${cornerRadius} 0 0 0 ${12 + currentWidth},${currentHeight - cornerRadius} L ${12 + currentWidth},12 C ${12 + currentWidth},5.4 ${12 + currentWidth + 5.4},0 ${totalSvgWidth},0`;
+
   return (
     <div className="w-full flex justify-center pt-0 select-none">
       <motion.div
@@ -335,63 +373,106 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
               : islandState === 'popover'
               ? 22
               : isBezel
-              ? '0 0 18px 18px'
+              ? '0 0 16px 16px'
               : settings.border_radius,
           marginTop: isBezel && (islandState === 'idle' || islandState === 'dock') ? 0 : settings.offset_y,
-          width:
-            islandState === 'expanded'
-              ? 580
-              : islandState === 'popover'
-              ? activePopover === 'fileshelf' ? 420 : 360
-              : islandState === 'dock'
-              ? 460
-              : islandState === 'alert'
-              ? 360
-              : settings.notch_width,
-          height:
-            islandState === 'expanded'
-              ? 450
-              : islandState === 'popover'
-              ? activePopover === 'clipboard' ? 380 : activePopover === 'fileshelf' ? 260 : 220
-              : islandState === 'dock'
-              ? 38
-              : islandState === 'alert'
-              ? 44
-              : settings.notch_height,
+          width: currentWidth,
+          height: currentHeight,
         }}
-        className={`relative group overflow-visible cursor-pointer shadow-[0_8px_30px_rgba(0,0,0,0.8)] transition-shadow ${
-          islandState === 'expanded' || islandState === 'popover' ? 'cursor-default' : ''
-        }`}
+        className={`relative group overflow-visible cursor-pointer transition-shadow ${
+          isBezelMode ? 'bg-transparent' : 'shadow-[0_8px_30px_rgba(0,0,0,0.8)]'
+        } ${islandState === 'expanded' || islandState === 'popover' ? 'cursor-default' : ''}`}
       >
-        {/* Laptop Bezel Blend: Concave Smooth Ear Wings (Left & Right) matching Image 1 */}
-        {isBezel && (islandState === 'idle' || islandState === 'dock') && (
+        {/* Unified Laptop Bezel Blend + Continuous Neon Border Glow */}
+        {isBezelMode ? (
+          <svg
+            className="absolute -left-3 top-0 pointer-events-none overflow-visible z-0"
+            width={totalSvgWidth}
+            height={currentHeight + 2}
+            viewBox={`0 0 ${totalSvgWidth} ${currentHeight + 2}`}
+          >
+            <defs>
+              <linearGradient id="bezel-neon-glow" x1="0%" y1="0%" x2="100%" y2="0%">
+                {settings.border_glow === 'emerald' ? (
+                  <>
+                    <stop offset="0%" stopColor="#10b981" />
+                    <stop offset="50%" stopColor="#22c55e" />
+                    <stop offset="100%" stopColor="#10b981" />
+                  </>
+                ) : settings.border_glow === 'rainbow' ? (
+                  <>
+                    <stop offset="0%" stopColor="#ec4899" />
+                    <stop offset="35%" stopColor="#a855f7" />
+                    <stop offset="70%" stopColor="#3b82f6" />
+                    <stop offset="100%" stopColor="#10b981" />
+                  </>
+                ) : settings.border_glow === 'sunset' ? (
+                  <>
+                    <stop offset="0%" stopColor="#f97316" />
+                    <stop offset="50%" stopColor="#ef4444" />
+                    <stop offset="100%" stopColor="#ec4899" />
+                  </>
+                ) : settings.border_glow === 'electric_blue' ? (
+                  <>
+                    <stop offset="0%" stopColor="#38bdf8" />
+                    <stop offset="50%" stopColor="#2563eb" />
+                    <stop offset="100%" stopColor="#38bdf8" />
+                  </>
+                ) : settings.border_glow === 'white' ? (
+                  <>
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="50%" stopColor="#94a3b8" />
+                    <stop offset="100%" stopColor="#ffffff" />
+                  </>
+                ) : (
+                  <>
+                    <stop offset="0%" stopColor="#06b6d4" />
+                    <stop offset="50%" stopColor="#a855f7" />
+                    <stop offset="100%" stopColor="#06b6d4" />
+                  </>
+                )}
+              </linearGradient>
+            </defs>
+
+            {/* Pitch Black OLED Body filling notch + ears in ONE unified seamless shape */}
+            <path d={bezelBodyPath} fill="#050507" />
+
+            {/* Neon Ambient Outer Glow (soft blurred line along ears and bottom) */}
+            {settings.border_glow !== 'off' && (
+              <path
+                d={bezelBorderPath}
+                fill="none"
+                stroke="url(#bezel-neon-glow)"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                opacity="0.6"
+                className="blur-[2px]"
+              />
+            )}
+
+            {/* Neon Crisp Core Stroke (clean hairline along ears and bottom) */}
+            {settings.border_glow !== 'off' && (
+              <path
+                d={bezelBorderPath}
+                fill="none"
+                stroke="url(#bezel-neon-glow)"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                opacity="0.95"
+              />
+            )}
+          </svg>
+        ) : (
           <>
-            {/* Left Concave Fillet */}
-            <svg
-              className="absolute -left-3 top-0 w-3 h-3 pointer-events-none fill-black z-30 drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]"
-              viewBox="0 0 12 12"
-            >
-              <path d="M0,0 C6.6,0 12,5.4 12,12 L12,0 Z" />
-            </svg>
-            {/* Right Concave Fillet */}
-            <svg
-              className="absolute -right-3 top-0 w-3 h-3 pointer-events-none fill-black z-30 drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]"
-              viewBox="0 0 12 12"
-            >
-              <path d="M12,0 C5.4,0 0,5.4 0,12 L0,0 Z" />
-            </svg>
+            {/* Floating Pill / Expanded Dashboard: standard container border beam */}
+            {settings.border_glow !== 'off' && (
+              <div className="absolute -inset-[1.5px] rounded-[inherit] overflow-hidden pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity z-0">
+                <div className={`absolute inset-[-150%] animate-border-beam ${getGlowGradient()} opacity-70 blur-[1px]`} />
+              </div>
+            )}
+            <div className={`absolute inset-[1px] rounded-[inherit] ${getThemeClasses()} pointer-events-none z-10`} />
           </>
         )}
-
-        {/* Ambient Moving Border Beam Glow */}
-        {settings.border_glow !== 'off' && (
-          <div className="absolute -inset-[1.5px] rounded-[inherit] overflow-hidden pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity z-0">
-            <div className={`absolute inset-[-150%] animate-border-beam ${getGlowGradient()} opacity-70 blur-[1px]`} />
-          </div>
-        )}
-
-        {/* Inner Mask matching theme background */}
-        <div className={`absolute inset-[1px] rounded-[inherit] ${getThemeClasses()} pointer-events-none z-10`} />
 
         {/* Dynamic Content Layers */}
         <div className="relative z-20 w-full h-full">
