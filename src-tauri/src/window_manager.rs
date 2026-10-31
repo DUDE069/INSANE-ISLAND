@@ -69,10 +69,14 @@ pub fn apply_system_vibrancy(window: &WebviewWindow) {
 }
 
 #[cfg(target_os = "windows")]
-pub fn is_foreground_fullscreen(window: &WebviewWindow) -> bool {
+pub fn is_foreground_fullscreen(our_raw_hwnd: isize) -> bool {
     use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowRect,
+        GetAncestor, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowLongW,
+        GetWindowRect, GA_ROOT, GWL_STYLE, WS_CAPTION,
     };
 
     unsafe {
@@ -89,32 +93,45 @@ pub fn is_foreground_fullscreen(window: &WebviewWindow) -> bool {
         }
 
         // Compare against our own window
-        if let Ok(our_hwnd) = window.hwnd() {
-            if fg_hwnd.0 == our_hwnd.0 {
-                return false;
-            }
-        }
-
-        let mut fg_rect = RECT::default();
-        if GetWindowRect(fg_hwnd, &mut fg_rect).is_err() {
+        if fg_hwnd.0 as isize == our_raw_hwnd {
             return false;
         }
 
-        // Check if fg_rect covers the entire current monitor
-        if let Ok(Some(current_mon)) = window.current_monitor() {
-            let mon_pos = current_mon.position();
-            let mon_size = current_mon.size();
+        let root_hwnd = GetAncestor(fg_hwnd, GA_ROOT);
+        let target_hwnd = if root_hwnd.0.is_null() { fg_hwnd } else { root_hwnd };
+        if target_hwnd.0 as isize == our_raw_hwnd {
+            return false;
+        }
 
-            let mon_left = mon_pos.x;
-            let mon_top = mon_pos.y;
-            let mon_right = mon_pos.x + mon_size.width as i32;
-            let mon_bottom = mon_pos.y + mon_size.height as i32;
+        // Maximized windows (Chrome, VSCode, File Explorer) have WS_CAPTION.
+        // True fullscreen video/games (YouTube full screen, VLC, Netflix, Zoom, F11) have NO WS_CAPTION.
+        let style = GetWindowLongW(target_hwnd, GWL_STYLE) as u32;
+        let has_caption = (style & WS_CAPTION.0) == WS_CAPTION.0;
+        if has_caption {
+            return false;
+        }
 
-            // Tolerant match (within 8px for window drop-shadows, invisible resize borders, and DPI scaling)
-            let covers = fg_rect.left <= mon_left + 8
-                && fg_rect.top <= mon_top + 8
-                && fg_rect.right >= mon_right - 8
-                && fg_rect.bottom >= mon_bottom - 8;
+        let mut fg_rect = RECT::default();
+        if GetWindowRect(target_hwnd, &mut fg_rect).is_err() {
+            return false;
+        }
+
+        let h_monitor = MonitorFromWindow(target_hwnd, MONITOR_DEFAULTTONEAREST);
+        if h_monitor.0.is_null() {
+            return false;
+        }
+
+        let mut mi = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+
+        if GetMonitorInfoW(h_monitor, &mut mi).as_bool() {
+            let mon = mi.rcMonitor;
+            let covers = fg_rect.left <= mon.left + 2
+                && fg_rect.top <= mon.top + 2
+                && fg_rect.right >= mon.right - 2
+                && fg_rect.bottom >= mon.bottom - 2;
 
             return covers;
         }
@@ -124,6 +141,6 @@ pub fn is_foreground_fullscreen(window: &WebviewWindow) -> bool {
 }
 
 #[cfg(not(target_os = "windows"))]
-pub fn is_foreground_fullscreen(_window: &WebviewWindow) -> bool {
+pub fn is_foreground_fullscreen(_our_raw_hwnd: isize) -> bool {
     false
 }

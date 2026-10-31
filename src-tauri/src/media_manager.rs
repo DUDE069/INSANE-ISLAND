@@ -42,8 +42,8 @@ impl MediaManager {
                 let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
 
                 loop {
-                    std::thread::sleep(std::time::Duration::from_millis(1200));
-                    let media_info = Self::query_real_session().or_else(Self::scan_browser_media_title);
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    let media_info = Self::scan_browser_media_title().or_else(Self::query_real_session);
                     if let Some(real_info) = media_info {
                         if let Ok(mut session) = session_clone.lock() {
                             *session = real_info;
@@ -164,8 +164,10 @@ impl MediaManager {
 
     #[cfg(target_os = "windows")]
     fn scan_browser_media_title() -> Option<MediaSessionInfo> {
-        use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
-        use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, IsWindowVisible};
+        use windows::Win32::Foundation::{BOOL, HWND, LPARAM, WPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{
+            EnumWindows, IsWindowVisible, SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_GETTEXT,
+        };
 
         struct MatchData {
             title: String,
@@ -179,9 +181,19 @@ impl MediaManager {
             }
 
             let mut buf = [0u16; 512];
-            let len = GetWindowTextW(hwnd, &mut buf);
-            if len > 0 {
-                let win_title = String::from_utf16_lossy(&buf[..len as usize]);
+            let mut result: usize = 0;
+            let ok = SendMessageTimeoutW(
+                hwnd,
+                WM_GETTEXT,
+                WPARAM(512),
+                LPARAM(buf.as_mut_ptr() as isize),
+                SMTO_ABORTIFHUNG,
+                40, // 40ms max timeout! Never hangs if target window is frozen
+                Some(&mut result),
+            );
+
+            if ok.0 != 0 && result > 0 {
+                let win_title = String::from_utf16_lossy(&buf[..result]);
 
                 // 1. YouTube Detection in any browser (Chrome, Edge, Brave, Firefox)
                 if win_title.contains(" - YouTube") {

@@ -140,6 +140,7 @@ impl Default for AppSettings {
 
 pub struct SettingsManager {
     conn: Mutex<Connection>,
+    cached: std::sync::RwLock<AppSettings>,
 }
 
 impl SettingsManager {
@@ -153,37 +154,45 @@ impl SettingsManager {
             [],
         )?;
 
-        Ok(Self {
-            conn: Mutex::new(conn),
-        })
-    }
+        let mut initial_settings = AppSettings::default();
+        {
+            let stmt = conn
+                .prepare("SELECT json_data FROM settings WHERE id = 1")
+                .ok();
 
-    pub fn load_settings(&self) -> AppSettings {
-        let conn = self.conn.lock().unwrap();
-        let stmt = conn
-            .prepare("SELECT json_data FROM settings WHERE id = 1")
-            .ok();
-
-        if let Some(mut stmt) = stmt {
-            let res: Result<String> = stmt.query_row([], |row| row.get(0));
-            if let Ok(json_str) = res {
-                if let Ok(settings) = serde_json::from_str(&json_str) {
-                    return settings;
+            if let Some(mut stmt) = stmt {
+                let res: Result<String> = stmt.query_row([], |row| row.get(0));
+                if let Ok(json_str) = res {
+                    if let Ok(s) = serde_json::from_str(&json_str) {
+                        initial_settings = s;
+                    }
                 }
             }
         }
 
-        AppSettings::default()
+        Ok(Self {
+            conn: Mutex::new(conn),
+            cached: std::sync::RwLock::new(initial_settings),
+        })
+    }
+
+    pub fn load_settings(&self) -> AppSettings {
+        self.cached.read().map(|c| c.clone()).unwrap_or_default()
     }
 
     pub fn save_settings(&self, settings: &AppSettings) -> Result<()> {
         let json_str = serde_json::to_string(settings).unwrap_or_default();
-        let conn = self.conn.lock().unwrap();
-        conn.execute(
-            "INSERT INTO settings (id, json_data) VALUES (1, ?1)
-             ON CONFLICT(id) DO UPDATE SET json_data = excluded.json_data",
-            params![json_str],
-        )?;
+        {
+            let conn = self.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO settings (id, json_data) VALUES (1, ?1)
+                 ON CONFLICT(id) DO UPDATE SET json_data = excluded.json_data",
+                params![json_str],
+            )?;
+        }
+        if let Ok(mut c) = self.cached.write() {
+            *c = settings.clone();
+        }
         Ok(())
     }
 }

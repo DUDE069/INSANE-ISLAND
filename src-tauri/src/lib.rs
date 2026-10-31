@@ -336,7 +336,7 @@ fn install_verified_update(
 fn get_windows_clipboard_text() -> Option<String> {
     use windows::Win32::Foundation::{HGLOBAL, HWND};
     use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
-    use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
 
     unsafe {
         if OpenClipboard(HWND(std::ptr::null_mut())).is_ok() {
@@ -345,12 +345,16 @@ fn get_windows_clipboard_text() -> Option<String> {
             let mut result = None;
             if let Ok(h) = handle {
                 if !h.0.is_null() {
-                    let ptr = GlobalLock(HGLOBAL(h.0));
-                    if !ptr.is_null() {
-                        let wide = std::slice::from_raw_parts(ptr as *const u16, 65536);
-                        let len = wide.iter().position(|&c| c == 0).unwrap_or(wide.len());
-                        result = Some(String::from_utf16_lossy(&wide[..len]));
-                        let _ = GlobalUnlock(HGLOBAL(h.0));
+                    let size_bytes = GlobalSize(HGLOBAL(h.0));
+                    let max_u16 = size_bytes / 2;
+                    if max_u16 > 0 {
+                        let ptr = GlobalLock(HGLOBAL(h.0));
+                        if !ptr.is_null() {
+                            let wide = std::slice::from_raw_parts(ptr as *const u16, max_u16);
+                            let len = wide.iter().position(|&c| c == 0).unwrap_or(wide.len());
+                            result = Some(String::from_utf16_lossy(&wide[..len]));
+                            let _ = GlobalUnlock(HGLOBAL(h.0));
+                        }
                     }
                 }
             }
@@ -424,13 +428,14 @@ pub fn run() {
                 // Fullscreen detection background thread
                 let window_clone = window.clone();
                 let settings_clone = settings_for_thread;
+                let our_hwnd_val = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
                 std::thread::spawn(move || {
                     let mut last_fullscreen = false;
                     loop {
-                        std::thread::sleep(Duration::from_millis(250));
+                        std::thread::sleep(Duration::from_millis(600));
                         let autohide_enabled = settings_clone.load_settings().fullscreen_autohide;
                         if autohide_enabled {
-                            let is_fs = is_foreground_fullscreen(&window_clone);
+                            let is_fs = is_foreground_fullscreen(our_hwnd_val);
                             if is_fs != last_fullscreen {
                                 last_fullscreen = is_fs;
                                 let _ = window_clone.emit("fullscreen-changed", is_fs);

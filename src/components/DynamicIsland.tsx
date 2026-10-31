@@ -87,9 +87,6 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
           setActiveAlert(alert);
           setIslandState((prev) => {
             if (prev !== 'expanded' && prev !== 'popover') {
-              import('@tauri-apps/api/core').then(({ invoke }) => {
-                invoke('set_window_size', { width: 380, height: 56 }).catch(() => {});
-              });
               return 'alert';
             }
             return prev;
@@ -99,9 +96,6 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
             setActiveAlert((curr) => (curr?.id === alert.id ? null : curr));
             setIslandState((prev) => {
               if (prev === 'alert') {
-                import('@tauri-apps/api/core').then(({ invoke }) => {
-                  invoke('set_window_size', { width: 260, height: 48 }).catch(() => {});
-                });
                 return 'idle';
               }
               return prev;
@@ -166,7 +160,7 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
         setActiveTab('launcher');
         if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
           import('@tauri-apps/api/core').then(({ invoke }) => {
-            invoke('set_window_size', { width: 640, height: 480 }).catch(() => {});
+            invoke('set_window_size', { width: 660, height: 500 }).catch(() => {});
           });
         }
       }
@@ -200,20 +194,14 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
   // Fullscreen Auto-Hide state (smoothly animated without unmounting)
   const isHiddenByFullscreen = Boolean(settings.fullscreen_autohide && isFullscreen);
 
-  // Mouse Enter: expand to Horizontal Quick Island Dock (NOT full window!)
-  const handleMouseEnter = async () => {
+  // Mouse Enter: expand to Horizontal Quick Island Dock (Smooth CSS spring, NO window resize!)
+  const handleMouseEnter = () => {
     if (leaveTimerRef.current) {
       clearTimeout(leaveTimerRef.current);
       leaveTimerRef.current = null;
     }
     if (islandState === 'idle' || islandState === 'alert') {
       setIslandState('dock');
-      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
-        try {
-          const { invoke } = await import('@tauri-apps/api/core');
-          await invoke('set_window_size', { width: 500, height: 50 });
-        } catch {}
-      }
     }
   };
 
@@ -227,17 +215,11 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
       return;
     }
 
-    // 3. Small Quick Dock auto-collapses
-    leaveTimerRef.current = setTimeout(async () => {
+    // 3. Small Quick Dock auto-collapses smoothly in CSS with zero OS window resize
+    leaveTimerRef.current = setTimeout(() => {
       if (isTypingActive()) return;
       setIslandState('idle');
       setActivePopover(null);
-      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
-        try {
-          const { invoke } = await import('@tauri-apps/api/core');
-          await invoke('set_window_size', { width: 260, height: 48 });
-        } catch {}
-      }
     }, settings.auto_collapse_ms || 100);
   };
 
@@ -250,22 +232,21 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     }
   };
 
-  // Open specific popover
+  // Open specific popover (only resize OS window height, keep width fixed at 540 to avoid any jumping)
   const handleOpenPopover = async (type: PopoverType) => {
     setActivePopover(type);
     setIslandState('popover');
-    let width = 400;
     let height = 360;
-    if (type === 'clipboard') { width = 380; height = 400; }
-    else if (type === 'fileshelf') { width = 440; height = 280; }
-    else if (type === 'apps') { width = 380; height = 230; }
-    else if (type === 'notes') { width = 380; height = 320; }
-    else if (type === 'media') { width = 380; height = 240; }
+    if (type === 'clipboard') { height = 420; }
+    else if (type === 'fileshelf') { height = 300; }
+    else if (type === 'apps') { height = 240; }
+    else if (type === 'notes') { height = 340; }
+    else if (type === 'media') { height = 260; }
 
     if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
       try {
         const { invoke } = await import('@tauri-apps/api/core');
-        await invoke('set_window_size', { width, height });
+        await invoke('set_window_size', { width: 540, height });
       } catch {}
     }
   };
@@ -278,19 +259,19 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
     if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
       try {
         const { invoke } = await import('@tauri-apps/api/core');
-        await invoke('set_window_size', { width: 640, height: 480 });
+        await invoke('set_window_size', { width: 660, height: 500 });
       } catch {}
     }
   };
 
-  // Close back to idle
+  // Close back to idle (reset OS window to base dock size 540x56)
   const handleCloseToIdle = async () => {
     setIslandState('idle');
     setActivePopover(null);
     if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
       try {
         const { invoke } = await import('@tauri-apps/api/core');
-        await invoke('set_window_size', { width: 260, height: 48 });
+        await invoke('set_window_size', { width: 540, height: 56 });
       } catch {}
     }
   };

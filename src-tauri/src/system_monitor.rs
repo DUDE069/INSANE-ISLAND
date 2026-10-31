@@ -253,18 +253,20 @@ impl SystemPoller {
 
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let mut result = (50, false);
             if let Ok(enumerator) = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL) {
                 if let Ok(device) = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia) {
                     if let Ok(endpoint_volume) = device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) {
                         let vol_scalar = endpoint_volume.GetMasterVolumeLevelScalar().unwrap_or(0.5);
                         let is_muted = endpoint_volume.GetMute().map(|b| b.as_bool()).unwrap_or(false);
                         let vol_pct = (vol_scalar * 100.0).round() as u8;
-                        return (vol_pct, is_muted);
+                        result = (vol_pct, is_muted);
                     }
                 }
             }
+            windows::Win32::System::Com::CoUninitialize();
+            result
         }
-        (50, false)
     }
 
     #[cfg(not(target_os = "windows"))]
