@@ -73,11 +73,27 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
         listen<IslandAlert>('island-alert', (event) => {
           const alert = event.payload;
           setActiveAlert(alert);
-          setIslandState((prev) => (prev === 'expanded' ? 'expanded' : 'alert'));
+          setIslandState((prev) => {
+            if (prev !== 'expanded') {
+              import('@tauri-apps/api/core').then(({ invoke }) => {
+                invoke('set_window_size', { width: 380, height: 56 }).catch(() => {});
+              });
+              return 'alert';
+            }
+            return 'expanded';
+          });
 
           const timeout = setTimeout(() => {
             setActiveAlert((curr) => (curr?.id === alert.id ? null : curr));
-            setIslandState((prev) => (prev === 'alert' ? 'idle' : prev));
+            setIslandState((prev) => {
+              if (prev === 'alert') {
+                import('@tauri-apps/api/core').then(({ invoke }) => {
+                  invoke('set_window_size', { width: 260, height: 48 }).catch(() => {});
+                });
+                return 'idle';
+              }
+              return prev;
+            });
           }, alert.durationMs || 3500);
 
           return () => clearTimeout(timeout);
@@ -129,34 +145,47 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
         e.preventDefault();
         setIslandState('expanded');
         setActiveTab('launcher');
-        setIgnoreCursorEvents(false);
+        if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+          import('@tauri-apps/api/core').then(({ invoke }) => {
+            invoke('set_window_size', { width: 640, height: 480 }).catch(() => {});
+          });
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setIgnoreCursorEvents]);
+  }, []);
 
   // Handle Fullscreen auto-hide (Feature 44)
   if (settings.fullscreen_autohide && isFullscreen) {
     return null;
   }
 
-  // Mouse Enter: activate pointer events on window & smoothly extend
+  // Mouse Enter: expand notch and adapt window size
   const handleMouseEnter = async () => {
     if (leaveTimerRef.current) {
       clearTimeout(leaveTimerRef.current);
       leaveTimerRef.current = null;
     }
-    // Enable interaction
-    await setIgnoreCursorEvents(false);
+    setIslandState('expanded');
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        await invoke('set_window_size', { width: 640, height: 480 });
+      } catch {}
+    }
   };
 
-  // Mouse Leave: auto-collapse after delay and restore passthrough
+  // Mouse Leave: auto-collapse after delay and shrink window
   const handleMouseLeave = () => {
     leaveTimerRef.current = setTimeout(async () => {
       setIslandState('idle');
-      // Pass-through cursor clicks when collapsed
-      await setIgnoreCursorEvents(true);
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          await invoke('set_window_size', { width: 260, height: 48 });
+        } catch {}
+      }
     }, settings.auto_collapse_ms);
   };
 
@@ -231,20 +260,37 @@ export const DynamicIsland: FC<DynamicIslandProps> = ({
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         onClick={() => {
-          if (islandState === 'idle' || islandState === 'alert') setIslandState('expanded');
+          if (islandState === 'idle' || islandState === 'alert') {
+            setIslandState('expanded');
+            if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+              import('@tauri-apps/api/core').then(({ invoke }) => {
+                invoke('set_window_size', { width: 640, height: 480 }).catch(() => {});
+              });
+            }
+          }
         }}
         style={{
           borderRadius: islandState === 'expanded' ? 28 : settings.border_radius,
           marginTop: settings.offset_y,
+          width:
+            islandState === 'expanded'
+              ? 580
+              : islandState === 'alert'
+              ? 360
+              : islandState === 'status'
+              ? 320
+              : settings.notch_width,
+          height:
+            islandState === 'expanded'
+              ? 450
+              : islandState === 'alert'
+              ? 44
+              : islandState === 'status'
+              ? 38
+              : settings.notch_height,
         }}
         className={`relative group overflow-hidden cursor-pointer shadow-[0_8px_30px_rgba(0,0,0,0.8),0_0_20px_rgba(56,189,248,0.2)] hover:shadow-[0_12px_45px_rgba(0,0,0,0.9),0_0_35px_rgba(168,85,247,0.35)] transition-shadow ${
-          islandState === 'expanded'
-            ? 'w-[580px] h-[450px] cursor-default'
-            : islandState === 'alert'
-            ? 'w-[360px] h-[44px]'
-            : islandState === 'status'
-            ? 'w-[320px] h-[38px]'
-            : `w-[${settings.notch_width}px] h-[${settings.notch_height}px]`
+          islandState === 'expanded' ? 'cursor-default' : ''
         }`}
       >
         {/* Continuous Moving Radiant Glowing Light Beam */}

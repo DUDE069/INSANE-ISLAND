@@ -15,7 +15,7 @@ use std::time::Duration;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    AppHandle, Emitter, Manager, PhysicalSize, State,
+    AppHandle, Emitter, Manager, State,
 };
 
 use ai_service::{AiConfig, AiService};
@@ -90,11 +90,13 @@ fn set_ignore_cursor_events(app: AppHandle, ignore: bool) -> Result<(), String> 
 }
 
 #[tauri::command]
-fn set_window_size(app: AppHandle, width: u32, height: u32) -> Result<(), String> {
+fn set_window_size(app: AppHandle, state: State<'_, AppState>, width: u32, height: u32) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
+        let settings = state.settings.load_settings();
         window
-            .set_size(PhysicalSize::new(width, height))
+            .set_size(tauri::LogicalSize::new(width, height))
             .map_err(|e| e.to_string())?;
+        let _ = reposition_notch(&window, settings.monitor_index, settings.offset_y);
     }
     Ok(())
 }
@@ -384,14 +386,8 @@ pub fn run() {
             });
 
             if let Some(window) = app.get_webview_window("main") {
-                // Apply Vibrancy
-                window_manager::apply_system_vibrancy(&window);
-
-                // Initial position
+                // Initial position at top bezel of configured monitor
                 let _ = reposition_notch(&window, current_settings.monitor_index, current_settings.offset_y);
-
-                // Start with passthrough enabled so clicks pass through transparent area
-                let _ = window.set_ignore_cursor_events(true);
 
                 // Fullscreen detection background thread
                 let window_clone = window.clone();
