@@ -17,7 +17,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="w-screen h-screen flex flex-col items-center justify-start p-0 m-0 bg-transparent overflow-hidden">
+    <div className="w-full h-full flex flex-col items-center justify-start p-0 m-0 bg-transparent overflow-hidden">
       <DynamicIsland
         settings={settings}
         monitors={monitors}

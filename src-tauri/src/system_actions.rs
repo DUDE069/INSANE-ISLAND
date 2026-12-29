@@ -114,8 +114,9 @@ impl SystemActionsManager {
                 "edge" => Command::new("msedge.exe").spawn(),
                 "code" => Command::new("code.cmd").spawn().or_else(|_| Command::new("code.exe").spawn()),
                 "spotify" => Command::new("spotify.exe").spawn().or_else(|_| Command::new("explorer.exe").arg("spotify:").spawn()),
+                "clock" | "focus" => Command::new("explorer.exe").arg("ms-clock:").spawn(),
                 custom => {
-                    if custom.starts_with("http://") || custom.starts_with("https://") {
+                    if custom.starts_with("http://") || custom.starts_with("https://") || custom.contains(':') {
                         Command::new("explorer.exe").arg(custom).spawn()
                     } else {
                         Command::new(custom).spawn()

@@ -14,28 +14,45 @@
   #root {
     background: transparent !important;
     background-color: transparent !important;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
     width: 100%;
     height: 100%;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  #root::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
   }
 }
 
-/* Custom Scrollbar for sleek dark look */
-::-webkit-scrollbar {
+/* Custom Scrollbar for sleek dark look in popovers/dashboards only */
+.custom-scroll::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
-::-webkit-scrollbar-track {
+.custom-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
-::-webkit-scrollbar-thumb {
+.custom-scroll::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
+.custom-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.3);
+}
+
+/* Globally disable all scrollbars by default */
+::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* Dynamic Island Moving Radiant Glow */

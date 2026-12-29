@@ -1,4 +1,4 @@
-import { useState, type FC } from 'react';
+import { useState, useEffect, type FC } from 'react';
 import { 
   Bot, 
   Sparkles, 
@@ -12,7 +12,9 @@ import {
   Copy, 
   Check,
   Cpu,
-  Cloud
+  Cloud,
+  Play,
+  Loader2
 } from 'lucide-react';
 
 export const AiHub: FC = () => {
@@ -23,6 +25,35 @@ export const AiHub: FC = () => {
   const [copied, setCopied] = useState(false);
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [isLocalAiActive, setIsLocalAiActive] = useState(false);
+  const [isStartingAi, setIsStartingAi] = useState(false);
+
+  // Check Local AI status only when entering AI tab
+  useEffect(() => {
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      import('@tauri-apps/api/core').then(({ invoke }) => {
+        invoke<boolean>('get_local_ai_status').then((running) => {
+          setIsLocalAiActive(Boolean(running));
+        }).catch(() => {});
+      });
+    }
+  }, []);
+
+  const handleStartLocalAi = async () => {
+    setIsStartingAi(true);
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const active = await invoke<boolean>('start_local_ai');
+        setIsLocalAiActive(Boolean(active));
+      } catch (e) {
+        console.warn('Could not start local AI:', e);
+      }
+    } else {
+      setIsLocalAiActive(true);
+    }
+    setIsStartingAi(false);
+  };
 
   const handleAction = async (taskType: string, customPrompt?: string) => {
     const activePrompt = customPrompt || prompt;
@@ -104,6 +135,36 @@ export const AiHub: FC = () => {
             <option value="openai" className="bg-zinc-900 text-white">OpenAI GPT-4o</option>
             <option value="anthropic" className="bg-zinc-900 text-white">Anthropic Claude</option>
           </select>
+
+          {provider === 'ollama' && (
+            <button
+              onClick={handleStartLocalAi}
+              disabled={isStartingAi || isLocalAiActive}
+              className={`px-2 py-1 rounded-lg text-[10px] font-medium flex items-center gap-1 border transition ${
+                isLocalAiActive
+                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 cursor-default'
+                  : 'bg-white/10 hover:bg-emerald-500/20 border-white/20 text-white/80 hover:text-emerald-300 cursor-pointer'
+              }`}
+              title={isLocalAiActive ? 'Local AI Daemon is active' : 'Start Local AI Daemon on demand'}
+            >
+              {isStartingAi ? (
+                <>
+                  <Loader2 className="w-3 h-3 animate-spin text-emerald-400" />
+                  <span>Starting...</span>
+                </>
+              ) : isLocalAiActive ? (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Active</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-2.5 h-2.5 text-emerald-400" />
+                  <span>Start AI</span>
+                </>
+              )}
+            </button>
+          )}
 
           {provider !== 'ollama' && (
             <button

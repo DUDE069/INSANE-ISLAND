@@ -8,12 +8,41 @@ import {
   Plus,
   Clock,
   Copy,
-  Check
+  Check,
+  ExternalLink
 } from 'lucide-react';
 
-export const HomePanel: FC = () => {
-  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
-  const [isFocusRunning, setIsFocusRunning] = useState(false);
+export interface HomePanelProps {
+  onNavigateTab?: (tab: any) => void;
+  focusSeconds?: number;
+  isFocusRunning?: boolean;
+  onToggleFocus?: () => void;
+  onSetFocusSeconds?: (s: number) => void;
+  onOpenClockFocus?: () => void;
+}
+
+export const HomePanel: FC<HomePanelProps> = ({
+  focusSeconds: externalFocusSeconds,
+  isFocusRunning: externalIsFocusRunning,
+  onToggleFocus,
+  onSetFocusSeconds,
+  onOpenClockFocus,
+}) => {
+  const [internalFocusSeconds, setInternalFocusSeconds] = useState(25 * 60);
+  const [internalIsFocusRunning, setInternalIsFocusRunning] = useState(false);
+  const [uptimeSecs, setUptimeSecs] = useState<number>(0);
+
+  const focusSeconds = externalFocusSeconds !== undefined ? externalFocusSeconds : internalFocusSeconds;
+  const isFocusRunning = externalIsFocusRunning !== undefined ? externalIsFocusRunning : internalIsFocusRunning;
+
+  const setFocusSeconds = (val: number | ((prev: number) => number)) => {
+    if (onSetFocusSeconds && typeof val === 'number') {
+      onSetFocusSeconds(val);
+    } else {
+      setInternalFocusSeconds(val);
+    }
+  };
+
   const [newNoteText, setNewNoteText] = useState('');
   const [quickNotes, setQuickNotes] = useState<string[]>([]);
   const [recentClips, setRecentClips] = useState<Array<{ id: number; content: string; time: string }>>([
@@ -22,32 +51,73 @@ export const HomePanel: FC = () => {
   ]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
-  // Focus Timer countdown
+  // Focus Timer countdown if running standalone without parent
   useEffect(() => {
     let timer: NodeJS.Timeout;
-    if (isFocusRunning && focusSeconds > 0) {
-      timer = setInterval(() => setFocusSeconds((s) => s - 1), 1000);
+    if (externalFocusSeconds === undefined && internalIsFocusRunning && internalFocusSeconds > 0) {
+      timer = setInterval(() => setInternalFocusSeconds((s) => Math.max(0, s - 1)), 1000);
     }
     return () => clearInterval(timer);
-  }, [isFocusRunning, focusSeconds]);
+  }, [externalFocusSeconds, internalIsFocusRunning, internalFocusSeconds]);
 
-  // Load real recent clipboard items if in Tauri
+  // Uptime ticker
   useEffect(() => {
+    const timer = setInterval(() => {
+      setUptimeSecs((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Synchronize with Native Windows 11 Focus Session state
+  useEffect(() => {
+    let unlistenFocus: (() => void) | undefined;
     if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
-      import('@tauri-apps/api/core').then(({ invoke }) => {
-        invoke<any[]>('get_clipboard', { query: '' }).then((items) => {
-          if (items && items.length > 0) {
-            setRecentClips(
-              items.slice(0, 2).map((item, idx) => ({
-                id: item.id || idx,
-                content: item.content.length > 28 ? item.content.slice(0, 28) + '...' : item.content,
-                time: 'now',
-              }))
-            );
-          }
-        }).catch(() => {});
-      });
+      import('@tauri-apps/api/event').then(({ listen }) => {
+        listen<boolean>('windows-focus-changed', (event) => {
+          setInternalIsFocusRunning(event.payload);
+        }).then((u) => { unlistenFocus = u; });
+      }).catch(() => {});
     }
+    return () => {
+      if (unlistenFocus) unlistenFocus();
+    };
+  }, []);
+
+  // Load real recent clipboard items & quick notes collection if in Tauri
+  useEffect(() => {
+    const loadData = () => {
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        import('@tauri-apps/api/core').then(({ invoke }) => {
+          invoke<any>('get_system_metrics').then((m) => {
+            if (m && typeof m.uptime_seconds === 'number' && m.uptime_seconds > 0) {
+              setUptimeSecs(m.uptime_seconds);
+            }
+          }).catch(() => {});
+
+          invoke<any[]>('get_clipboard', { query: '' }).then((items) => {
+            if (items && items.length > 0) {
+              setRecentClips(
+                items.slice(0, 2).map((item, idx) => ({
+                  id: item.id || idx,
+                  content: item.content.length > 28 ? item.content.slice(0, 28) + '...' : item.content,
+                  time: 'now',
+                }))
+              );
+            }
+          }).catch(() => {});
+
+          invoke<any[]>('get_notes_collection').then((notes) => {
+            if (notes && notes.length > 0) {
+              setQuickNotes(notes.map((n) => n.title || n.content));
+            }
+          }).catch(() => {});
+        });
+      }
+    };
+
+    loadData();
+    window.addEventListener('notes-refresh', loadData);
+    return () => window.removeEventListener('notes-refresh', loadData);
   }, []);
 
   const handleCopy = (id: number, text: string) => {
@@ -56,10 +126,34 @@ export const HomePanel: FC = () => {
     setTimeout(() => setCopiedId(null), 1500);
   };
 
-  const handleAddNote = () => {
+  const handleAddNote = async () => {
     if (!newNoteText.trim()) return;
-    setQuickNotes([newNoteText.trim(), ...quickNotes]);
+    const text = newNoteText.trim();
+    const firstLine = text.split('\n')[0].trim();
+    const title = firstLine.length > 30 ? firstLine.slice(0, 30) + '...' : firstLine;
+    
+    setQuickNotes([text, ...quickNotes]);
     setNewNoteText('');
+
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        await invoke('create_quick_note', { title, content: text });
+        window.dispatchEvent(new CustomEvent('notes-refresh'));
+      } catch (e) {
+        console.error('Failed to create quick note:', e);
+      }
+    }
+  };
+
+  const formatScreenTime = (totalSec: number) => {
+    if (totalSec <= 0) return '<1m';
+    const hours = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    if (hours === 0) {
+      return `${mins || 1}m`;
+    }
+    return `${hours}h ${mins}m`;
   };
 
   const formatTimer = (sec: number) => {
@@ -84,19 +178,24 @@ export const HomePanel: FC = () => {
           </div>
 
           <div className="my-1.5">
-            <div className="text-xl font-bold font-mono text-white tracking-tight">&lt;1m</div>
+            <div className="text-xl font-bold font-mono text-white tracking-tight">{formatScreenTime(uptimeSecs)}</div>
             <div className="text-[10px] text-white/40 mt-0.5">Active session</div>
           </div>
 
           {/* Bar sparkline */}
           <div className="flex items-end gap-1.5 h-3 pt-1">
-            <span className="w-1.5 h-1 bg-white/15 rounded-full" />
-            <span className="w-1.5 h-1 bg-white/15 rounded-full" />
-            <span className="w-1.5 h-1 bg-white/15 rounded-full" />
-            <span className="w-1.5 h-1.5 bg-white/20 rounded-full" />
-            <span className="w-1.5 h-3 bg-white/40 rounded-full" />
-            <span className="w-1.5 h-1 bg-white/15 rounded-full" />
-            <span className="w-1.5 h-1 bg-white/15 rounded-full" />
+            {[1, 2, 3, 4, 5, 6, 7].map((barIdx) => {
+              const activeBars = Math.min(Math.max(Math.ceil(uptimeSecs / 3600), 1), 7);
+              const isActive = barIdx <= activeBars;
+              return (
+                <span
+                  key={barIdx}
+                  className={`w-1.5 rounded-full transition-all ${
+                    isActive ? 'h-3 bg-sky-400' : 'h-1 bg-white/15'
+                  }`}
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -117,11 +216,34 @@ export const HomePanel: FC = () => {
           </div>
         </div>
 
-        {/* 3. FOCUS (Pomodoro) */}
+        {/* 3. FOCUS (Pomodoro & Windows Clock Sync) */}
         <div className="bg-white/5 rounded-2xl p-3 border border-white/10 flex flex-col justify-between">
-          <div className="flex items-center gap-1 text-white/50 text-[10px] font-semibold tracking-wider uppercase">
-            <Clock className="w-3 h-3 text-sky-400" />
-            <span>Focus</span>
+          <div className="flex items-center justify-between text-white/50 text-[10px] font-semibold tracking-wider uppercase">
+            <div className="flex items-center gap-1">
+              <Clock className="w-3 h-3 text-sky-400" />
+              <span>Focus</span>
+            </div>
+            <button
+              onClick={async () => {
+                if (onOpenClockFocus) {
+                  onOpenClockFocus();
+                  return;
+                }
+                if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+                  try {
+                    const { invoke } = await import('@tauri-apps/api/core');
+                    await invoke('open_focus_session');
+                  } catch (e) {
+                    console.error('Failed to open clock:', e);
+                  }
+                }
+              }}
+              className="text-[9px] hover:text-sky-300 text-white/50 flex items-center gap-0.5 transition"
+              title="Open Windows 11 Native Clock Focus Session"
+            >
+              <span>Clock</span>
+              <ExternalLink className="w-2.5 h-2.5" />
+            </button>
           </div>
 
           <div className="flex items-center justify-between my-1">
@@ -129,18 +251,50 @@ export const HomePanel: FC = () => {
               <div className="text-xl font-bold font-mono text-white tracking-tight">
                 {formatTimer(focusSeconds)}
               </div>
-              <div className="text-[10px] text-emerald-400">
-                {isFocusRunning ? 'In Session' : 'Ready'}
+              <div className="text-[10px] flex items-center gap-1">
+                <span className={`w-1.5 h-1.5 rounded-full ${isFocusRunning ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
+                <span className={isFocusRunning ? 'text-amber-300' : 'text-emerald-400'}>
+                  {isFocusRunning ? 'Focus Active' : 'Ready'}
+                </span>
               </div>
             </div>
 
             <button
-              onClick={() => setIsFocusRunning(!isFocusRunning)}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white transition active:scale-95"
-              title={isFocusRunning ? 'Pause' : 'Start Focus Session'}
+              onClick={() => {
+                if (onToggleFocus) {
+                  onToggleFocus();
+                } else {
+                  setInternalIsFocusRunning((prev) => !prev);
+                }
+              }}
+              className={`w-8 h-8 rounded-full border flex items-center justify-center text-white transition active:scale-95 ${
+                isFocusRunning
+                  ? 'bg-amber-500/30 border-amber-400/50 hover:bg-amber-500/40'
+                  : 'bg-white/10 hover:bg-white/20 border-white/20'
+              }`}
+              title={isFocusRunning ? 'Pause Focus Session' : 'Start Focus Session in Windows Clock'}
             >
-              {isFocusRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5 fill-white" />}
+              {isFocusRunning ? <Pause className="w-3.5 h-3.5 text-amber-300" /> : <Play className="w-3.5 h-3.5 ml-0.5 fill-white" />}
             </button>
+          </div>
+
+          {/* Quick Duration Presets (15m, 25m, 45m) */}
+          <div className="flex items-center gap-1 mt-0.5 pt-1 border-t border-white/5">
+            {[15, 25, 45].map((m) => (
+              <button
+                key={m}
+                onClick={() => {
+                  setFocusSeconds(m * 60);
+                }}
+                className={`px-1.5 py-0.5 text-[8.5px] rounded font-mono transition ${
+                  Math.round(focusSeconds / 60) === m
+                    ? 'bg-sky-500/30 text-sky-300 font-semibold border border-sky-400/40'
+                    : 'text-white/40 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                {m}m
+              </button>
+            ))}
           </div>
         </div>
       </div>

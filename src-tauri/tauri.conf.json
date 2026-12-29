@@ -4,8 +4,6 @@
   "version": "0.1.0",
   "identifier": "com.insane.notch",
   "build": {
-    "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },
@@ -15,15 +13,16 @@
         "title": "INSANE Notch",
         "label": "main",
         "url": "index.html",
-        "width": 540,
-        "height": 56,
-        "resizable": true,
+        "width": 520,
+        "height": 72,
+        "resizable": false,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "shadow": false,
-        "visible": true
+        "visible": true,
+        "devtools": true
       }
     ],
     "security": {

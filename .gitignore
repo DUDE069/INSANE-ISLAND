@@ -1,13 +1,36 @@
-node_modules/
-dist/
-src-tauri/target/
-.DS_Store
-Thumbs.db
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs
 *.log
+debug_session.log
+
+# Dependencies & build artifacts
+node_modules/
+src-tauri/target/
+target/
+dist/
+build/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Binaries & archives
 *.exe
 *.msi
+*.zip
+
+# Runtime user caches & queues
+data/start_apps_cache.json
+data/pending_cloud_jobs.json
+
+# OS & project-specific scratch/builds
+.DS_Store
+Thumbs.db
 bin/
 REA Notch/
+INSANE Notch/
 notch_capture.png
-*.log
-

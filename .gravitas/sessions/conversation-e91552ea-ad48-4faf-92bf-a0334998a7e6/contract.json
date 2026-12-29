@@ -1,0 +1,15 @@
+{
+  "mode": "implement",
+  "objective": "Fix notch alerts (mic/location/USB/charging), shape glitch, media slider dismiss bug, session timer, focus session & clock integration, and drag and drop",
+  "acceptance_criteria": [
+    "AC1: Active privacy/system indicators (microphone, location, USB, charging) persist accurately while active and dismiss when inactive, with clear middle warning",
+    "AC2: Shape glitch and stuck corruption during alert appearance or expansion transition resolved",
+    "AC3: Volume slider interaction in media tab does not pop out or minimize while sliding until cursor is released",
+    "AC4: Session timer (screen time) correctly tracks and displays hours/minutes of active screen time rather than resetting or showing <1 min",
+    "AC5: Focus session properly decrements in minimized and expanded states without resetting, and opens Windows Clock Focus Sessions directly",
+    "AC6: Drag and drop shelf accepts dragged files reliably and supports native dragging out without failure"
+  ],
+  "allowed_write_scope": ["src/", "src-tauri/", "package.json", "index.html", "vite.config.ts"],
+  "risk": "medium",
+  "budget": "balanced"
+}

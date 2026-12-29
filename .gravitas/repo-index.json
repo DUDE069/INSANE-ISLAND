@@ -1,0 +1,1535 @@
+{
+ "version": 1,
+ "root": "D:\\dynamic island",
+ "files": {
+  "postcss.config.js": {
+   "symbols": [],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793381745919118600,
+    80
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": [
+    ".gitignore",
+    "README.md",
+    "THIRD_PARTY.md",
+    "docs/ANALYSIS.md",
+    "docs/FEATURES.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/PLAN.md",
+    "index.html",
+    "package-lock.json",
+    "package.json"
+   ]
+  },
+  "src\\App.tsx": {
+   "symbols": [
+    "App"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793455577067822400,
+    789
+   ],
+   "imported_by": [
+    "src\\main.tsx"
+   ],
+   "callers": [
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src\\main.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\ai\\AiHub.tsx": {
+   "symbols": [],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793456240864397200,
+    13082
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\connectivity\\ConnectHub.tsx": {
+   "symbols": [
+    "ConnectivityStatus"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793383460783782200,
+    7449
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\lib.rs"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\DynamicIsland.tsx": {
+   "symbols": [
+    "DynamicIslandProps"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793537806710285700,
+    66430
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\HomePanel.tsx": {
+   "symbols": [],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793537787283601300,
+    10413
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\launcher\\CommandPalette.tsx": {
+   "symbols": [
+    "CommandPaletteProps"
+   ],
+   "imports": [
+    "React"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793384038549064100,
+    13244
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\media\\MediaHub.tsx": {
+   "symbols": [
+    "MediaSessionInfo"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793434789397293700,
+    8440
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\media_manager.rs"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\SettingsPanel.tsx": {
+   "symbols": [
+    "SettingsPanelProps"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793449559708605800,
+    49078
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\system\\SystemMonitorHub.tsx": {
+   "symbols": [
+    "SystemMonitorHubProps"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793537816175789600,
+    21106
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\ThemeSelector.tsx": {
+   "symbols": [
+    "ThemeSelectorProps"
+   ],
+   "imports": [
+    "type"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793382117942017500,
+    1886
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\AppsWidget.tsx": {
+   "symbols": [
+    "AppItem"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793429551258182300,
+    2991
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\CalculatorWidget.tsx": {
+   "symbols": [],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793382658110035100,
+    3643
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\ClipboardWidget.tsx": {
+   "symbols": [
+    "ClipboardItem",
+    "ClipboardWidgetProps"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793382507390315500,
+    7708
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\lib.rs"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\ConvertersWidget.tsx": {
+   "symbols": [
+    "ConverterCategory"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793382549136081500,
+    10215
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\FileShelfWidget.tsx": {
+   "symbols": [
+    "ParkedFile"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793429540233739700,
+    3649
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\NotesWidget.tsx": {
+   "symbols": [
+    "ChecklistItem"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793537825935753500,
+    22026
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\notes.rs"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\TimersWidget.tsx": {
+   "symbols": [],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793382568282301300,
+    7040
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\UtilitiesHub.tsx": {
+   "symbols": [
+    "UtilitySection"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793382615652155300,
+    2455
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\components\\utilities\\WorldClockWidget.tsx": {
+   "symbols": [
+    "CityTime"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793382595180869700,
+    3020
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\hooks\\useTauri.ts": {
+   "symbols": [
+    "useTauri"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793459989970374400,
+    3420
+   ],
+   "imported_by": [],
+   "callers": [
+    "src\\App.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\main.tsx": {
+   "symbols": [],
+   "imports": [
+    "React",
+    "ReactDOM",
+    "App"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793457814179274100,
+    496
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src\\types.ts": {
+   "symbols": [
+    "Theme",
+    "NotchStyle",
+    "BorderGlowStyle",
+    "NeonAnimation",
+    "NotchFontFamily",
+    "IslandState",
+    "PopoverType",
+    "TabType",
+    "IslandAlert",
+    "QuickNote",
+    "SystemActivityType",
+    "ProcessItem",
+    "DiskItem",
+    "SystemMetrics",
+    "AppSettings",
+    "MonitorInfo",
+    "PluginMetadata",
+    "LauncherItem",
+    "WipeReport",
+    "UpdateManifest",
+    "UpdateCheckResult",
+    "VerificationReport"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793537218916037100,
+    4934
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\SettingsPanel.tsx",
+    "src\\components\\ThemeSelector.tsx",
+    "src\\components\\launcher\\CommandPalette.tsx",
+    "src\\components\\system\\SystemMonitorHub.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\hooks\\useTauri.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\build.rs": {
+   "symbols": [
+    "main"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793381807443094900,
+    39
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src\\components\\ai\\AiHub.tsx",
+    "src\\main.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\ai_service.rs": {
+   "symbols": [
+    "AiConfig",
+    "AiService",
+    "new",
+    "is_local_ai_running",
+    "start_local_ai",
+    "get_config",
+    "set_credentials",
+    "execute_prompt",
+    "try_query_ollama",
+    "test_ai_service_prompt"
+   ],
+   "imports": [
+    "serde::",
+    "std::sync::Mutex",
+    "std::net::",
+    "std::time::Duration",
+    "std::os::windows::process::CommandExt",
+    "std::io::",
+    "super::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793456173404944600,
+    6565
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\ai\\AiHub.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\clipboard.rs": {
+   "symbols": [
+    "ClipboardItem",
+    "ClipboardManager",
+    "new",
+    "is_sensitive",
+    "add_entry",
+    "get_entries",
+    "toggle_pin",
+    "delete_entry",
+    "clear_all",
+    "test_sensitive_data_detection",
+    "test_clipboard_operations"
+   ],
+   "imports": [
+    "rusqlite::",
+    "serde::",
+    "std::sync::Mutex",
+    "super::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793382428000772300,
+    6967
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\utilities\\ClipboardWidget.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\connectivity.rs": {
+   "symbols": [
+    "ConnectivityStatus",
+    "ConnectivityManager",
+    "new",
+    "get_local_ip",
+    "get_status",
+    "regenerate_pin",
+    "test_connectivity_manager"
+   ],
+   "imports": [
+    "serde::",
+    "std::net::",
+    "std::sync::Mutex",
+    "super::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793384434577467000,
+    2616
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\connectivity\\ConnectHub.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\download_monitor.rs": {
+   "symbols": [
+    "DownloadEvent",
+    "DownloadMonitor",
+    "new",
+    "poll_downloads",
+    "format_bytes"
+   ],
+   "imports": [
+    "serde::",
+    "std::collections::HashMap",
+    "std::path::",
+    "std::sync::Mutex"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793536730751910100,
+    5330
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\hardware_monitor.rs": {
+   "symbols": [
+    "HardwareTelemetry",
+    "default",
+    "HardwareMonitor",
+    "read_msi_afterburner",
+    "query_dxgi_gpu",
+    "query_brightness",
+    "apply_thermal_status",
+    "test_hardware_monitor_dxgi_and_brightness"
+   ],
+   "imports": [
+    "serde::",
+    "windows::Win32::System::Memory::",
+    "windows::Win32::Foundation::CloseHandle",
+    "windows::core::PCSTR",
+    "windows::Win32::Graphics::Dxgi::",
+    "windows::Win32::System::Com::",
+    "windows::Win32::System::Wmi::",
+    "windows::core::BSTR",
+    "super::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793536863010337700,
+    12410
+   ],
+   "imported_by": [],
+   "callers": [
+    "postcss.config.js",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\App.tsx",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\SettingsPanel.tsx",
+    "src\\components\\ai\\AiHub.tsx",
+    "src\\components\\launcher\\CommandPalette.tsx",
+    "src\\components\\system\\SystemMonitorHub.tsx",
+    "src\\components\\utilities\\ClipboardWidget.tsx",
+    "src\\components\\utilities\\TimersWidget.tsx",
+    "tailwind.config.js",
+    "vite.config.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\lib.rs": {
+   "symbols": [
+    "AppState",
+    "log_debug",
+    "get_settings",
+    "save_settings",
+    "get_monitors",
+    "set_notch_position",
+    "set_ignore_cursor_events",
+    "set_window_size",
+    "list_plugins",
+    "toggle_notch",
+    "get_clipboard",
+    "add_clipboard",
+    "toggle_pin_clipboard",
+    "delete_clipboard",
+    "clear_clipboard",
+    "get_quick_notes",
+    "save_quick_notes",
+    "get_checklist",
+    "add_checklist",
+    "toggle_checklist",
+    "delete_checklist",
+    "get_notes_collection",
+    "create_quick_note",
+    "update_quick_note",
+    "delete_quick_note",
+    "toggle_pin_quick_note",
+    "get_system_brightness",
+    "get_system_metrics",
+    "get_media_state",
+    "media_play_pause",
+    "media_next",
+    "media_previous",
+    "media_switch_source",
+    "get_system_volume",
+    "set_system_volume",
+    "toggle_system_mute",
+    "trigger_test_notification",
+    "toggle_night_light",
+    "adjust_system_volume",
+    "get_ai_config",
+    "set_ai_credentials",
+    "query_ai",
+    "start_local_ai",
+    "get_local_ai_status",
+    "get_connectivity_status",
+    "regenerate_pairing_pin",
+    "set_startup_enabled",
+    "get_startup_enabled",
+    "trigger_snipping_tool",
+    "launch_system_target",
+    "get_launcher_items",
+    "wipe_private_data",
+    "check_for_updates",
+    "verify_update_payload",
+    "install_verified_update",
+    "get_windows_clipboard_text",
+    "run"
+   ],
+   "imports": [
+    "std::sync::Arc",
+    "std::time::Duration",
+    "tauri::",
+    "ai_service::",
+    "clipboard::",
+    "connectivity::",
+    "download_monitor::DownloadMonitor",
+    "hardware_monitor::HardwareMonitor",
+    "media_manager::",
+    "notes::",
+    "plugins::PluginHost",
+    "privacy_monitor::PrivacyMonitor",
+    "settings::",
+    "system_actions::",
+    "system_monitor::",
+    "updater::",
+    "window_manager::",
+    "std::io::Write",
+    "windows::Win32::System::Registry::",
+    "windows::core::PCWSTR",
+    "windows::core::PCSTR",
+    "windows::Win32::Foundation::",
+    "windows::Win32::System::DataExchange::",
+    "windows::Win32::System::Memory::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793537186332315400,
+    41851
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\updater.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\SettingsPanel.tsx",
+    "src\\components\\ai\\AiHub.tsx",
+    "src\\components\\connectivity\\ConnectHub.tsx",
+    "src\\components\\launcher\\CommandPalette.tsx",
+    "src\\components\\media\\MediaHub.tsx",
+    "src\\components\\system\\SystemMonitorHub.tsx",
+    "src\\components\\utilities\\AppsWidget.tsx",
+    "src\\components\\utilities\\ClipboardWidget.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\hooks\\useTauri.ts",
+    "src\\main.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\main.rs": {
+   "symbols": [
+    "main"
+   ],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793450691790629500,
+    353
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\build.rs",
+    "src-tauri\\src\\lib.rs",
+    "src\\components\\ai\\AiHub.tsx",
+    "src\\main.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\media_manager.rs": {
+   "symbols": [
+    "MediaSessionInfo",
+    "MediaManager",
+    "new",
+    "get_state",
+    "get_active_session",
+    "query_real_session",
+    "scan_browser_media_title",
+    "MatchData",
+    "play_pause",
+    "next",
+    "previous",
+    "toggle_mute",
+    "volume_up",
+    "volume_down",
+    "switch_source",
+    "send_media_key",
+    "test_media_playback"
+   ],
+   "imports": [
+    "serde::",
+    "std::sync::",
+    "windows::Win32::System::Com::",
+    "windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager",
+    "windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus",
+    "windows::Win32::Foundation::",
+    "windows::Win32::UI::WindowsAndMessaging::",
+    "windows::Win32::UI::Input::KeyboardAndMouse::",
+    "super::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793537897790306600,
+    12996
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\SettingsPanel.tsx",
+    "src\\components\\ai\\AiHub.tsx",
+    "src\\components\\media\\MediaHub.tsx",
+    "src\\components\\utilities\\CalculatorWidget.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx",
+    "src\\types.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\notes.rs": {
+   "symbols": [
+    "ChecklistItem",
+    "QuickNote",
+    "NotesManager",
+    "new",
+    "get_notes_collection",
+    "create_quick_note",
+    "update_quick_note",
+    "delete_quick_note",
+    "toggle_pin_quick_note",
+    "get_notes",
+    "save_notes",
+    "get_checklist",
+    "add_checklist_item",
+    "toggle_checklist_item",
+    "delete_checklist_item"
+   ],
+   "imports": [
+    "rusqlite::",
+    "serde::",
+    "std::sync::Mutex"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793536748695449700,
+    8440
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx",
+    "src\\types.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\plugins.rs": {
+   "symbols": [
+    "PluginMetadata",
+    "NotchPlugin",
+    "metadata",
+    "on_init",
+    "on_tick",
+    "on_action",
+    "PluginHost",
+    "new",
+    "register",
+    "list_plugins",
+    "DummyPlugin",
+    "test_plugin_registration"
+   ],
+   "imports": [
+    "serde::",
+    "std::collections::HashMap",
+    "std::sync::RwLock",
+    "super::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793382240752137800,
+    2249
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx",
+    "src\\hooks\\useTauri.ts",
+    "src\\types.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\privacy_monitor.rs": {
+   "symbols": [
+    "PrivacyEvent",
+    "PrivacyMonitor",
+    "new",
+    "poll_privacy_changes",
+    "query_active_apps_for_capability",
+    "format_app_name"
+   ],
+   "imports": [
+    "serde::",
+    "std::collections::HashMap",
+    "std::sync::Mutex",
+    "windows::Win32::System::Registry::",
+    "windows::core::PCSTR"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793537178737717600,
+    10371
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\settings.rs": {
+   "symbols": [
+    "AppSettings",
+    "default_notch_style",
+    "default_border_glow",
+    "default_neon_thickness",
+    "default_neon_glow_intensity",
+    "default_neon_animation",
+    "default_neon_speed",
+    "default_neon_primary_color",
+    "default_neon_secondary_color",
+    "default_font_family",
+    "default_font_size",
+    "default_font_weight",
+    "default_false",
+    "default_true",
+    "default_ear_size",
+    "default",
+    "SettingsManager",
+    "new",
+    "load_settings",
+    "save_settings",
+    "test_default_settings",
+    "test_settings_persistence"
+   ],
+   "imports": [
+    "rusqlite::",
+    "serde::",
+    "std::path::PathBuf",
+    "std::sync::Mutex",
+    "super::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793537882136534100,
+    7474
+   ],
+   "imported_by": [],
+   "callers": [
+    "postcss.config.js",
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\App.tsx",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\SettingsPanel.tsx",
+    "src\\components\\ai\\AiHub.tsx",
+    "src\\components\\launcher\\CommandPalette.tsx",
+    "src\\components\\system\\SystemMonitorHub.tsx",
+    "src\\components\\utilities\\ClipboardWidget.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\TimersWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx",
+    "src\\hooks\\useTauri.ts",
+    "src\\types.ts",
+    "tailwind.config.js",
+    "vite.config.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\system_actions.rs": {
+   "symbols": [
+    "LauncherItem",
+    "WipeReport",
+    "SystemActionsManager",
+    "trigger_snipping_tool",
+    "toggle_night_light",
+    "SetDeviceGammaRamp",
+    "GammaRamp",
+    "launch_system_target",
+    "get_launcher_index",
+    "wipe_all_private_data",
+    "test_launcher_index",
+    "test_wipe_private_data"
+   ],
+   "imports": [
+    "rusqlite::Connection",
+    "serde::",
+    "std::process::Command",
+    "windows::Win32::Graphics::Gdi::",
+    "windows::Win32::Foundation::HWND",
+    "super::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793435867029888000,
+    14052
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\lib.rs",
+    "src\\components\\SettingsPanel.tsx",
+    "src\\components\\launcher\\CommandPalette.tsx",
+    "src\\components\\system\\SystemMonitorHub.tsx",
+    "src\\components\\utilities\\AppsWidget.tsx",
+    "src\\types.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\system_monitor.rs": {
+   "symbols": [
+    "DiskInfo",
+    "ProcessItem",
+    "SystemMetrics",
+    "SystemPoller",
+    "new",
+    "get_metrics",
+    "sample_system_times",
+    "ft_to_u64",
+    "calculate_exact_cpu",
+    "query_exact_ram",
+    "query_volume",
+    "set_volume",
+    "set_mute",
+    "query_battery"
+   ],
+   "imports": [
+    "crate::hardware_monitor::HardwareMonitor",
+    "serde::",
+    "std::sync::Mutex",
+    "std::time::Instant",
+    "sysinfo::",
+    "windows::Win32::System::Threading::GetSystemTimes",
+    "windows::Win32::Foundation::FILETIME",
+    "windows::Win32::System::SystemInformation::",
+    "windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume",
+    "windows::Win32::Media::Audio::",
+    "windows::Win32::System::Com::",
+    "windows::Win32::System::Power::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793537053516060700,
+    19977
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\updater.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\system\\SystemMonitorHub.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx",
+    "src\\types.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\updater.rs": {
+   "symbols": [
+    "UpdateManifest",
+    "UpdateCheckResult",
+    "VerificationReport",
+    "InstallResult",
+    "UpdateManager",
+    "new",
+    "set_public_key",
+    "check_for_updates",
+    "verify_package",
+    "stage_and_install",
+    "test_update_check_offline",
+    "test_user_approval_enforcement",
+    "test_ed25519_signature_verification"
+   ],
+   "imports": [
+    "ed25519_dalek::",
+    "serde::",
+    "sha2::",
+    "super::",
+    "ed25519_dalek::SigningKey",
+    "ed25519_dalek::Signer"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793383807363481400,
+    9495
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\ai_service.rs",
+    "src-tauri\\src\\clipboard.rs",
+    "src-tauri\\src\\connectivity.rs",
+    "src-tauri\\src\\download_monitor.rs",
+    "src-tauri\\src\\hardware_monitor.rs",
+    "src-tauri\\src\\lib.rs",
+    "src-tauri\\src\\main.rs",
+    "src-tauri\\src\\media_manager.rs",
+    "src-tauri\\src\\notes.rs",
+    "src-tauri\\src\\plugins.rs",
+    "src-tauri\\src\\privacy_monitor.rs",
+    "src-tauri\\src\\settings.rs",
+    "src-tauri\\src\\system_actions.rs",
+    "src-tauri\\src\\system_monitor.rs",
+    "src-tauri\\src\\window_manager.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\HomePanel.tsx",
+    "src\\components\\SettingsPanel.tsx",
+    "src\\components\\utilities\\NotesWidget.tsx",
+    "src\\components\\utilities\\WorldClockWidget.tsx",
+    "src\\types.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "src-tauri\\src\\window_manager.rs": {
+   "symbols": [
+    "MonitorInfo",
+    "get_available_monitors",
+    "reposition_notch",
+    "apply_system_vibrancy",
+    "is_foreground_fullscreen"
+   ],
+   "imports": [
+    "serde::Serialize",
+    "tauri::",
+    "windows::Win32::Foundation::RECT",
+    "windows::Win32::Graphics::Gdi::",
+    "windows::Win32::UI::WindowsAndMessaging::"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793457774943658200,
+    5168
+   ],
+   "imported_by": [],
+   "callers": [
+    "src-tauri\\src\\lib.rs",
+    "src\\components\\DynamicIsland.tsx",
+    "src\\components\\SettingsPanel.tsx",
+    "src\\hooks\\useTauri.ts",
+    "src\\types.ts"
+   ],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "src-tauri\\Cargo.toml",
+    "tsconfig.json"
+   ],
+   "co_changed": []
+  },
+  "tailwind.config.js": {
+   "symbols": [],
+   "imports": [],
+   "test": false,
+   "fingerprint": [
+    1793381741534488900,
+    681
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": [
+    ".gitignore",
+    "README.md",
+    "THIRD_PARTY.md",
+    "docs/ANALYSIS.md",
+    "docs/FEATURES.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/PLAN.md",
+    "index.html",
+    "package-lock.json",
+    "package.json"
+   ]
+  },
+  "vite.config.ts": {
+   "symbols": [],
+   "imports": [
+    "react"
+   ],
+   "test": false,
+   "fingerprint": [
+    1793457596227288800,
+    511
+   ],
+   "imported_by": [],
+   "callers": [],
+   "tested_by": [],
+   "configured_by": [
+    "package.json",
+    "tsconfig.json"
+   ],
+   "co_changed": [
+    ".gitignore",
+    "README.md",
+    "THIRD_PARTY.md",
+    "docs/ANALYSIS.md",
+    "docs/FEATURES.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/PLAN.md",
+    "index.html",
+    "package-lock.json",
+    "package.json"
+   ]
+  }
+ }
+}

@@ -7,6 +7,7 @@ interface ThemeSelectorProps {
 }
 
 const themes: { id: Theme; name: string; desc: string; previewClass: string }[] = [
+  { id: 'liquid_glass', name: 'Liquid Glass', desc: 'Live bending glass with specular reflection sheen', previewClass: 'bg-gradient-to-b from-white/35 via-white/10 to-white/5 border border-white/50 shadow-[inset_0_1px_2px_rgba(255,255,255,0.7)] backdrop-blur-xl' },
   { id: 'oled', name: 'OLED Black', desc: 'Pure pitch black with crisp contrast', previewClass: 'bg-black border border-white/20' },
   { id: 'acrylic', name: 'Acrylic Glass', desc: 'Frosted blur with subtle translucency', previewClass: 'bg-zinc-900/80 border border-white/30 backdrop-blur-md' },
   { id: 'midnight', name: 'Midnight', desc: 'Deep cosmic navy with cyan accent', previewClass: 'bg-[#0b1329] border border-cyan-500/40' },

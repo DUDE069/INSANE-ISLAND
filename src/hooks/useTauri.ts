@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { AppSettings, MonitorInfo, PluginMetadata } from '../types';
+import { tauriInvoke } from '../services/consoleLog';
 
 // Safely access Tauri API if running in Tauri webview
 const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -14,7 +15,7 @@ export function useTauri() {
     notch_height: 32,
     border_radius: 16,
     offset_y: 0,
-    fullscreen_autohide: true,
+    fullscreen_autohide: false,
     global_shortcut: 'Ctrl+Shift+Space',
     auto_collapse_ms: 100,
     minimal_resource_mode: false,
@@ -28,8 +29,7 @@ export function useTauri() {
   const invokeTauri = useCallback(async <T>(cmd: string, args: Record<string, unknown> = {}): Promise<T | null> => {
     if (!isTauri) return null;
     try {
-      const { invoke } = await import('@tauri-apps/api/core');
-      return await invoke<T>(cmd, args);
+      return await tauriInvoke<T>(cmd, args);
     } catch (err) {
       console.warn(`[Tauri] Command '${cmd}' failed:`, err);
       return null;
@@ -72,6 +72,8 @@ export function useTauri() {
           const { listen } = await import('@tauri-apps/api/event');
           listen<boolean>('fullscreen-changed', (event) => {
             setIsFullscreen(event.payload);
+          }).catch((err) => {
+            console.warn('fullscreen listen rejected:', err);
           });
         } catch (e) {
           console.warn('Failed to register fullscreen listener:', e);
@@ -90,6 +92,15 @@ export function useTauri() {
     }
     init();
   }, [invokeTauri]);
+
+  // When in fullscreen autohide mode, ensure OS clicks pass straight through to the underlying game/video
+  useEffect(() => {
+    if (isFullscreen && settings.fullscreen_autohide) {
+      setIgnoreCursorEvents(true);
+    } else {
+      setIgnoreCursorEvents(false);
+    }
+  }, [isFullscreen, settings.fullscreen_autohide, setIgnoreCursorEvents]);
 
   return {
     isTauri,

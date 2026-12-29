@@ -1,0 +1,17 @@
+{
+  "mode": "implement",
+  "objective": "Verify and freshly rebuild INSANE-ISLAND (Desktop Notch) from D:\\INSANE-APPS\\INSANE-ISLAND: web build + Tauri release build, refresh INSANE-Notch.exe from the rea-notch release binary (previous exe kept as .prev), and add a space-safe start.bat.",
+  "acceptance_criteria": [
+    "npm run build (tsc + vite) PASS after final edit",
+    "cargo build --release in src-tauri PASS after final edit",
+    "INSANE-Notch.exe refreshed from target\\release\\rea-notch.exe; prior binary preserved as INSANE-Notch.exe.prev",
+    "Exe launches and stays alive at least 6 seconds, then is closed",
+    "start.bat exists, is %~dp0-relative and fully quoted",
+    ".specify/specs/001-workspace-repair/{spec,plan,tasks,checklist}.md exist"
+  ],
+  "allowed_write_scope": ["."],
+  "policy": {
+    "uncertainty": "medium",
+    "verification_depth": "impact"
+  }
+}

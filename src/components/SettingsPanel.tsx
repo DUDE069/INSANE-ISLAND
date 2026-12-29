@@ -1,4 +1,4 @@
-import { useState, type FC } from 'react';
+import { useState, useEffect, type FC } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { AppSettings, MonitorInfo, UpdateCheckResult, WipeReport, NeonAnimation, NotchFontFamily } from '../types';
 import { ThemeSelector } from './ThemeSelector';
@@ -25,6 +25,13 @@ import {
   Activity,
   Layers,
   Wand2,
+  Power,
+  Timer,
+  ChevronUp,
+  ChevronDown,
+  Mic,
+  Camera,
+  MapPin,
 } from 'lucide-react';
 
 interface SettingsPanelProps {
@@ -48,14 +55,80 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
   const [installStatus, setInstallStatus] = useState<string | null>(null);
   const [notifSent, setNotifSent] = useState<string | null>(null);
 
+  // Live Interactive Preview Simulator states
+  const [previewHover, setPreviewHover] = useState(false);
+  const [previewAlert, setPreviewAlert] = useState<{ title: string; subtitle: string; icon: string } | null>(null);
+  const [previewFocus, setPreviewFocus] = useState(false);
+  const [isPreviewCollapsed, setIsPreviewCollapsed] = useState(false);
+
+  // Startup with Windows state
+  const [startupEnabled, setStartupEnabled] = useState(false);
+  const [startupLoading, setStartupLoading] = useState(false);
+
+  // Load startup state on mount
+  useEffect(() => {
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      invoke<boolean>('get_startup_enabled')
+        .then(setStartupEnabled)
+        .catch(() => setStartupEnabled(false));
+    }
+  }, []);
+
+  const handleToggleStartup = async (enabled: boolean) => {
+    setStartupLoading(true);
+    try {
+      const result = await invoke<boolean>('set_startup_enabled', { enabled });
+      setStartupEnabled(result);
+    } catch (e) {
+      alert(`Startup registration failed: ${e}`);
+    } finally {
+      setStartupLoading(false);
+    }
+  };
+
   const handleTestNotification = async (app: string, title: string, message: string) => {
     try {
       setNotifSent(app);
-      await invoke('trigger_test_notification', {
-        appName: app,
+      const alertPayload = {
+        id: `notif-${Date.now()}`,
+        type: 'notification',
         title,
-        message,
-      });
+        subtitle: message,
+        icon: app,
+        durationMs: 4500,
+      };
+
+      // 1. Immediately trigger the interactive sticky preview in Settings
+      setPreviewAlert({ title, subtitle: message, icon: app });
+      setTimeout(() => setPreviewAlert(null), 4500);
+
+      // 2. Dispatch locally via DOM event so real notch updates with dynamic expansion instantly
+      window.dispatchEvent(new CustomEvent('island-alert-local', { detail: alertPayload }));
+
+      // If privacy indicator test, also trigger privacy aura & right-side glowing badge
+      if (app === 'microphone' || app === 'camera' || app === 'location') {
+        window.dispatchEvent(
+          new CustomEvent('privacy-activity-local', {
+            detail: {
+              capability: app,
+              status: 'active',
+              app_name: 'Chrome',
+              title,
+              subtitle: message,
+              timestamp_ms: Date.now(),
+            },
+          })
+        );
+      }
+
+      // 3. Trigger via Tauri backend (emits island-alert globally and to window)
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        await invoke('trigger_test_notification', {
+          appName: app,
+          title,
+          message,
+        });
+      }
       setTimeout(() => setNotifSent(null), 2500);
     } catch (e) {
       console.error('Failed to trigger notification:', e);
@@ -125,72 +198,402 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
 
   return (
     <div className="space-y-4 text-xs text-white/80 p-1">
-      {/* Real-Time Interactive Notch Live Preview Card */}
-      <div className="bg-gradient-to-b from-white/10 to-white/5 rounded-2xl p-3 border border-white/15 space-y-2">
+      {/* Sticky Real-Time Interactive Notch Live Preview Card (Ultra-Compact & Collapsible) */}
+      <div className="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur-md rounded-2xl p-2.5 border border-white/20 shadow-2xl space-y-1.5">
         <div className="flex items-center justify-between text-white/90 font-medium">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <span>Interactive Live Preview (Real-Time)</span>
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span className="text-[11px] font-semibold">Live Notch Preview</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase">
+            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase">
               {neonAnim}
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
-              {isBezel ? 'Bezel Blend' : 'Floating'}
-            </span>
+            <button
+              onClick={() => setIsPreviewCollapsed((prev) => !prev)}
+              className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition"
+              title={isPreviewCollapsed ? 'Expand live preview' : 'Collapse live preview to free up screen space'}
+            >
+              <span>{isPreviewCollapsed ? 'Expand Preview' : 'Collapse'}</span>
+              {isPreviewCollapsed ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
+            </button>
           </div>
         </div>
 
-        {/* Mini Preview Stage */}
-        <div className="relative w-full h-24 bg-gradient-to-b from-zinc-900 to-black rounded-xl border border-white/10 overflow-hidden flex flex-col items-center">
-          {/* Top Screen Bezel representation */}
-          <div className="w-full h-1.5 bg-black/80 border-b border-white/10" />
-
-          {/* Mini Notch */}
+        {/* Mini Preview Stage — Compact height (h-16 / 64px) so 75%+ of screen is reserved for settings */}
+        {!isPreviewCollapsed && (
           <div
-            style={{
-              marginTop: isBezel ? `${Math.min(settings.offset_y * 0.4, 20)}px` : `${Math.max(settings.offset_y * 0.4, 4)}px`,
-              width: `${Math.min(Math.max(settings.notch_width * 0.55, 120), 220)}px`,
-              height: `${Math.min(Math.max(settings.notch_height * 0.65, 20), 38)}px`,
-              borderRadius: isBezel ? `0 0 ${settings.border_radius * 0.6}px ${settings.border_radius * 0.6}px` : `${settings.border_radius * 0.6}px`,
-              borderWidth: `${Math.max(neonThickness * 0.8, 1)}px`,
-              fontFamily: getFontFamilyStyle(),
-              borderColor: settings.border_glow === 'custom' ? (settings.neon_primary_color || '#00f0ff') : undefined,
-            }}
-            className={`relative bg-[#050507] flex items-center justify-between px-3 text-[9px] transition-all duration-75 shadow-lg ${
-              settings.border_glow === 'emerald'
-                ? 'border-emerald-400 shadow-emerald-500/40'
-                : settings.border_glow === 'rainbow'
-                ? 'border-pink-500 shadow-purple-500/40'
-                : settings.border_glow === 'sunset'
-                ? 'border-orange-500 shadow-rose-500/40'
-                : settings.border_glow === 'electric_blue'
-                ? 'border-sky-400 shadow-blue-500/40'
-                : settings.border_glow === 'white'
-                ? 'border-white shadow-white/30'
-                : settings.border_glow === 'custom'
-                ? 'shadow-sky-500/40'
-                : settings.border_glow === 'off'
-                ? 'border-transparent shadow-none'
-                : 'border-cyan-400 shadow-purple-500/40'
-            }`}
+            onMouseEnter={() => setPreviewHover(true)}
+            onMouseLeave={() => setPreviewHover(false)}
+            className="relative w-full h-16 bg-gradient-to-b from-zinc-900 to-black rounded-xl border border-white/10 overflow-hidden flex flex-col items-center justify-center cursor-pointer group"
+            title="Hover to preview dock, or click buttons below to test alerts"
           >
-            <span className="text-white/80" style={{ fontSize: `${Math.max((settings.font_size || 11) - 2, 8)}px`, fontWeight: settings.font_weight || '600' }}>
-              {settings.show_seconds ? '12:00:45' : '12:00'}
-            </span>
-            {settings.show_brand_badge !== false && (
-              <span className="font-bold text-[8px] text-white/40 tracking-wider">INSANE</span>
-            )}
-            <div className="flex items-center gap-1 text-emerald-400">
-              <Zap className="w-2.5 h-2.5 fill-emerald-400" />
-              {settings.show_battery_pct !== false && <span>98</span>}
+            {/* Top Screen Bezel representation */}
+            <div className="absolute top-0 w-full h-1 bg-black/80 border-b border-white/10" />
+
+            {/* Animated SVG Notch — mirrors real DynamicIsland bezel mode exactly */}
+            {(() => {
+              const isAlerting = Boolean(previewAlert);
+              const isDocking = previewHover && !isAlerting;
+              const previewEar = Math.round(earSize * 0.55);
+              const previewW = isAlerting 
+                ? 260 
+                : isDocking 
+                ? 230 
+                : Math.min(Math.max(Math.round(settings.notch_width * 0.52), 110), 180);
+              const previewH = isAlerting ? 26 : isDocking ? 24 : Math.min(Math.max(Math.round(settings.notch_height * 0.62), 16), 26);
+              const previewR = Math.round(settings.border_radius * 0.6);
+              const previewTotal = previewW + 2 * previewEar;
+              const pE = previewEar;
+              const pW = previewW;
+              const pH = previewH;
+              const pR = Math.min(previewR, pH * 0.62, pW * 0.38);
+              const pMidY = pH * 0.48;
+
+              // Smooth continuous S-curve (zero rectangular notches or sharp steps)
+              const borderPath = `M 0,0 C ${(pE * 0.45).toFixed(1)},0 ${(pE * 0.85).toFixed(1)},${(pMidY * 0.4).toFixed(1)} ${pE.toFixed(1)},${pMidY.toFixed(1)} C ${pE.toFixed(1)},${(pH - pR * 0.4).toFixed(1)} ${(pE + pR * 0.35).toFixed(1)},${pH.toFixed(1)} ${(pE + pR).toFixed(1)},${pH.toFixed(1)} L ${(pE + pW - pR).toFixed(1)},${pH.toFixed(1)} C ${(pE + pW - pR * 0.35).toFixed(1)},${pH.toFixed(1)} ${(pE + pW).toFixed(1)},${(pH - pR * 0.4).toFixed(1)} ${(pE + pW).toFixed(1)},${pMidY.toFixed(1)} C ${(pE + pW + pE * 0.15).toFixed(1)},${(pMidY * 0.4).toFixed(1)} ${(previewTotal - pE * 0.45).toFixed(1)},0 ${previewTotal.toFixed(1)},0`;
+              const bodyPath = `${borderPath} L 0,0 Z`;
+              const glowId = 'preview-neon-glow';
+              const spd = settings.neon_speed ?? 3.5;
+              const anim = settings.neon_animation || 'orbit';
+              const thick = (settings.neon_thickness ?? 1.8) * 0.55;
+              const blur = (settings.neon_glow_intensity ?? 3.0) * 0.5;
+              const glow = settings.border_glow;
+              const marginTop = isBezel ? Math.min(settings.offset_y * 0.25, 8) : Math.max(settings.offset_y * 0.25, 2);
+
+              const getGlowStops = () => {
+                if (glow === 'custom') return (
+                  <>
+                    <stop offset="0%" stopColor={settings.neon_primary_color || '#00f0ff'} />
+                    <stop offset="50%" stopColor={settings.neon_secondary_color || '#ff007f'} />
+                    <stop offset="100%" stopColor={settings.neon_primary_color || '#00f0ff'} />
+                  </>
+                );
+                if (glow === 'emerald') return (<><stop offset="0%" stopColor="#10b981" /><stop offset="50%" stopColor="#22c55e" /><stop offset="100%" stopColor="#10b981" /></>);
+                if (glow === 'rainbow') return (<><stop offset="0%" stopColor="#ec4899" /><stop offset="35%" stopColor="#a855f7" /><stop offset="70%" stopColor="#3b82f6" /><stop offset="100%" stopColor="#10b981" /></>);
+                if (glow === 'sunset') return (<><stop offset="0%" stopColor="#f97316" /><stop offset="50%" stopColor="#ef4444" /><stop offset="100%" stopColor="#ec4899" /></>);
+                if (glow === 'electric_blue') return (<><stop offset="0%" stopColor="#38bdf8" /><stop offset="50%" stopColor="#2563eb" /><stop offset="100%" stopColor="#38bdf8" /></>);
+                if (glow === 'aurora') return (<><stop offset="0%" stopColor="#10b981" /><stop offset="50%" stopColor="#06b6d4" /><stop offset="100%" stopColor="#6366f1" /></>);
+                if (glow === 'cyberpunk') return (<><stop offset="0%" stopColor="#ff007f" /><stop offset="50%" stopColor="#00f0ff" /><stop offset="100%" stopColor="#ffe600" /></>);
+                if (glow === 'cosmic_violet') return (<><stop offset="0%" stopColor="#7c3aed" /><stop offset="50%" stopColor="#c084fc" /><stop offset="100%" stopColor="#38bdf8" /></>);
+                if (glow === 'solar_fire') return (<><stop offset="0%" stopColor="#f59e0b" /><stop offset="50%" stopColor="#ef4444" /><stop offset="100%" stopColor="#f97316" /></>);
+                if (glow === 'white') return (<><stop offset="0%" stopColor="#ffffff" /><stop offset="50%" stopColor="#94a3b8" /><stop offset="100%" stopColor="#ffffff" /></>);
+                if (glow === 'off') return null;
+                return (<><stop offset="0%" stopColor="#06b6d4" /><stop offset="50%" stopColor="#a855f7" /><stop offset="100%" stopColor="#06b6d4" /></>);
+              };
+
+              return (
+                <svg
+                  style={{ marginTop, flexShrink: 0, transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)' }}
+                  width={previewTotal}
+                  height={previewH + 2}
+                  viewBox={`0 0 ${previewTotal} ${previewH + 2}`}
+                  overflow="visible"
+                >
+                  <defs>
+                    <linearGradient id="preview-liquid-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="rgba(255, 255, 255, 0.45)" />
+                      <stop offset="15%" stopColor="rgba(200, 220, 255, 0.22)" />
+                      <stop offset="50%" stopColor="rgba(35, 48, 72, 0.35)" />
+                      <stop offset="85%" stopColor="rgba(20, 28, 48, 0.50)" />
+                      <stop offset="100%" stopColor="rgba(255, 255, 255, 0.35)" />
+                    </linearGradient>
+
+                    <linearGradient id={glowId} x1="0%" y1="0%" x2="100%" y2="0%">
+                      {anim === 'orbit' && (
+                        <>
+                          <animate attributeName="x1" values="0%;100%;0%" dur={`${spd}s`} repeatCount="indefinite" />
+                          <animate attributeName="x2" values="100%;0%;100%" dur={`${spd}s`} repeatCount="indefinite" />
+                        </>
+                      )}
+                      {anim === 'pulse' && (
+                        <>
+                          <animate attributeName="x1" values="0%;35%;0%" dur={`${spd}s`} repeatCount="indefinite" />
+                          <animate attributeName="x2" values="100%;65%;100%" dur={`${spd}s`} repeatCount="indefinite" />
+                        </>
+                      )}
+                      {anim === 'wave' && (
+                        <>
+                          <animate attributeName="x1" values="0%;80%;20%;100%;0%" dur={`${spd}s`} repeatCount="indefinite" />
+                          <animate attributeName="x2" values="100%;20%;80%;0%;100%" dur={`${spd}s`} repeatCount="indefinite" />
+                        </>
+                      )}
+                      {anim === 'chroma' && (
+                        <>
+                          <animate attributeName="x1" values="0%;100%;0%" dur={`${spd * 0.8}s`} repeatCount="indefinite" />
+                          <animate attributeName="x2" values="100%;0%;100%" dur={`${spd * 0.8}s`} repeatCount="indefinite" />
+                        </>
+                      )}
+                      {anim === 'strobe' && (
+                        <>
+                          <animate attributeName="x1" values="0%;100%;50%;0%" dur={`${spd * 0.4}s`} repeatCount="indefinite" />
+                          <animate attributeName="x2" values="100%;0%;50%;100%" dur={`${spd * 0.4}s`} repeatCount="indefinite" />
+                        </>
+                      )}
+                      {getGlowStops()}
+                    </linearGradient>
+                  </defs>
+                  {/* Body fill (Dynamic theme awareness) */}
+                  <path
+                    d={bodyPath}
+                    fill={
+                      settings.theme === 'liquid_glass'
+                        ? 'url(#preview-liquid-glass)'
+                        : settings.theme === 'light'
+                        ? '#f8fafc'
+                        : settings.theme === 'midnight'
+                        ? '#080d1a'
+                        : '#050507'
+                    }
+                  />
+                  {/* Glow blur outer */}
+                  {glow !== 'off' && (
+                    <path
+                      d={borderPath}
+                      fill="none"
+                      stroke={`url(#${glowId})`}
+                      strokeWidth={thick * 2.2}
+                      strokeLinecap="round"
+                      strokeDasharray={anim === 'beam' ? '45 180' : anim === 'bubble' ? '10 24 6 26 14 30' : undefined}
+                      opacity="0.75"
+                      style={{ filter: `blur(${blur}px)` }}
+                    >
+                      {anim === 'beam' && <animate attributeName="stroke-dashoffset" from="225" to="0" dur={`${spd}s`} repeatCount="indefinite" />}
+                      {anim === 'bubble' && <animate attributeName="stroke-dashoffset" from="225" to="0" dur={`${spd * 1.25}s`} repeatCount="indefinite" />}
+                      {anim === 'blink' && <animate attributeName="opacity" values="0.15;0.98;0.15" dur={`${spd * 0.75}s`} repeatCount="indefinite" />}
+                      {anim === 'pulse' && <animate attributeName="opacity" values="0.35;0.95;0.35" dur={`${spd}s`} repeatCount="indefinite" />}
+                      {anim === 'strobe' && <animate attributeName="opacity" values="0.95;0.1;0.95;0.15;0.95" dur={`${spd * 0.4}s`} repeatCount="indefinite" />}
+                    </path>
+                  )}
+                  {/* Crisp hairline stroke */}
+                  {glow !== 'off' && (
+                    <path
+                      d={borderPath}
+                      fill="none"
+                      stroke={`url(#${glowId})`}
+                      strokeWidth={thick}
+                      strokeLinecap="round"
+                      strokeDasharray={anim === 'beam' ? '45 180' : anim === 'bubble' ? '10 24 6 26 14 30' : undefined}
+                      opacity="0.95"
+                    >
+                      {anim === 'beam' && <animate attributeName="stroke-dashoffset" from="225" to="0" dur={`${spd}s`} repeatCount="indefinite" />}
+                      {anim === 'bubble' && <animate attributeName="stroke-dashoffset" from="225" to="0" dur={`${spd * 1.25}s`} repeatCount="indefinite" />}
+                      {anim === 'blink' && <animate attributeName="opacity" values="0.25;1.0;0.25" dur={`${spd * 0.75}s`} repeatCount="indefinite" />}
+                    </path>
+                  )}
+
+                  {/* State 1: Active Alert Notification Simulation */}
+                  {isAlerting && previewAlert && (
+                    <>
+                      <text
+                        x={previewEar + 6}
+                        y={previewH / 2 + 1}
+                        fill="#38bdf8"
+                        fontSize="7.5"
+                        fontWeight="700"
+                        fontFamily={getFontFamilyStyle()}
+                      >
+                        🔔 {previewAlert.title}
+                      </text>
+                      <text
+                        x={previewEar + 6}
+                        y={previewH / 2 + 8}
+                        fill="rgba(255,255,255,0.7)"
+                        fontSize="6"
+                        fontFamily={getFontFamilyStyle()}
+                      >
+                        {previewAlert.subtitle.length > 32 ? previewAlert.subtitle.slice(0, 30) + '...' : previewAlert.subtitle}
+                      </text>
+                      <text
+                        x={previewEar + previewW - 6}
+                        y={previewH / 2 + 3}
+                        fill="#34d399"
+                        fontSize="6"
+                        fontWeight="700"
+                        fontFamily="monospace"
+                        textAnchor="end"
+                      >
+                        INSANE
+                      </text>
+                    </>
+                  )}
+
+                  {/* State 2: Hover Quick Dock Simulation */}
+                  {isDocking && (
+                    <>
+                      <text
+                        x={previewEar + 6}
+                        y={previewH / 2 + 3}
+                        fill="rgba(255,255,255,0.9)"
+                        fontSize="7"
+                        fontWeight="600"
+                        fontFamily={getFontFamilyStyle()}
+                      >
+                        12:00
+                      </text>
+                      <text
+                        x={previewEar + previewW / 2}
+                        y={previewH / 2 + 3}
+                        fill="rgba(255,255,255,0.75)"
+                        fontSize="6.5"
+                        textAnchor="middle"
+                      >
+                        🏠  ⚡  🎵  ⚙️
+                      </text>
+                      <text
+                        x={previewEar + previewW - 6}
+                        y={previewH / 2 + 3}
+                        fill="#34d399"
+                        fontSize="6.5"
+                        fontWeight="600"
+                        fontFamily="monospace"
+                        textAnchor="end"
+                      >
+                        98%
+                      </text>
+                    </>
+                  )}
+
+                  {/* State 3: Resting Idle Notch Simulation */}
+                  {!isAlerting && !isDocking && (
+                    <>
+                      <text
+                        x={previewEar + 6}
+                        y={previewH / 2 + 3}
+                        fill="rgba(255,255,255,0.85)"
+                        fontSize={Math.max((settings.font_size || 11) - 3, 7)}
+                        fontWeight={settings.font_weight || '600'}
+                        fontFamily={getFontFamilyStyle()}
+                      >
+                        {settings.show_seconds ? '12:00:45' : '12:00'}
+                      </text>
+
+                      {previewFocus ? (
+                        <text
+                          x={previewEar + previewW / 2}
+                          y={previewH / 2 + 3}
+                          fill="#fbbf24"
+                          fontSize="6"
+                          fontWeight="700"
+                          textAnchor="middle"
+                          fontFamily="monospace"
+                        >
+                          ⏳ 25:00 Focus
+                        </text>
+                      ) : settings.show_brand_badge !== false ? (
+                        <text
+                          x={previewEar + previewW / 2}
+                          y={previewH / 2 + 3}
+                          fill="rgba(255,255,255,0.35)"
+                          fontSize="5.5"
+                          fontWeight="700"
+                          textAnchor="middle"
+                          letterSpacing="1"
+                        >
+                          INSANE
+                        </text>
+                      ) : null}
+
+                      {settings.show_battery_pct !== false && (
+                        <text
+                          x={previewEar + previewW - 12}
+                          y={previewH / 2 + 3}
+                          fill="#34d399"
+                          fontSize="6.5"
+                          fontWeight="600"
+                          fontFamily="monospace"
+                        >
+                          98
+                        </text>
+                      )}
+                    </>
+                  )}
+                </svg>
+              );
+            })()}
+
+            <div className="absolute bottom-0.5 flex items-center justify-between w-full px-2.5 text-[7.5px] text-white/40 font-mono">
+              <span>
+                {Boolean(previewAlert)
+                  ? '🟢 Active Alert'
+                  : previewHover
+                  ? '⚡ Hover Quick Dock'
+                  : previewFocus
+                  ? '⏳ Focus Mode'
+                  : '✨ Resting Bezel'}
+              </span>
+              <span>W:{settings.notch_width}px · H:{settings.notch_height}px</span>
             </div>
           </div>
+        )}
 
-          <div className="absolute bottom-1 text-[8.5px] text-white/40 font-mono">
-            W:{settings.notch_width}px · H:{settings.notch_height}px · R:{settings.border_radius}px · Ears:{earSize}px · Top:{settings.offset_y}px
+        {/* Live Interactive Simulator Actions (Sleek Inline Scrollable Row) */}
+        {!isPreviewCollapsed && (
+          <div className="flex items-center gap-1.5 pt-0.5 overflow-x-auto text-[10px]">
+            <button
+              onClick={() => handleTestNotification('Spotify', 'Now Playing', 'Pink Floyd - Time (Dynamic Island Expansion)')}
+              className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 hover:bg-sky-500/30 transition shrink-0"
+              title="Trigger notification expansion on real notch"
+            >
+              <Bell className="w-3 h-3 text-sky-400" />
+              <span>Notification</span>
+            </button>
+            <button
+              onClick={() => handleTestNotification('microphone', 'Microphone Active', 'Google Chrome is actively using your microphone.')}
+              className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition shrink-0"
+              title="Test microphone privacy alert and glowing indicator"
+            >
+              <Mic className="w-3 h-3 text-amber-400" />
+              <span>Mic Active</span>
+            </button>
+            <button
+              onClick={() => handleTestNotification('camera', 'Webcam Active', 'Windows Camera is currently accessing video stream.')}
+              className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 transition shrink-0"
+              title="Test webcam privacy alert and glowing indicator"
+            >
+              <Camera className="w-3 h-3 text-emerald-400" />
+              <span>Webcam Active</span>
+            </button>
+            <button
+              onClick={() => {
+                setPreviewFocus((prev) => {
+                  const next = !prev;
+                  window.dispatchEvent(new CustomEvent('focus-timer-sync', { detail: { isRunning: next, seconds: 1500 } }));
+                  return next;
+                });
+              }}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border transition shrink-0 ${
+                previewFocus
+                  ? 'bg-amber-500/30 text-amber-200 border-amber-400 font-semibold'
+                  : 'bg-amber-500/20 text-amber-300 border-amber-400/30 hover:bg-amber-500/30'
+              }`}
+              title="Start focus mode countdown cycle on real notch"
+            >
+              <Timer className="w-3 h-3 text-amber-400" />
+              <span>{previewFocus ? 'Stop Focus' : 'Focus'}</span>
+            </button>
+            <button
+              onClick={() => {
+                const anims: NeonAnimation[] = ['beam', 'bubble', 'blink', 'orbit', 'pulse', 'wave', 'chroma', 'strobe', 'static'];
+                const next = anims[(anims.indexOf(neonAnim) + 1) % anims.length];
+                onUpdateSettings({ neon_animation: next });
+              }}
+              className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-400/30 hover:bg-purple-500/30 transition shrink-0"
+              title="Cycle next neon light animation mode"
+            >
+              <Sparkles className="w-3 h-3 text-purple-400" />
+              <span>Cycle Neon</span>
+            </button>
           </div>
+        )}
+
+        {/* Quick Disappear Shortcut Banner */}
+        <div className="flex items-center justify-between px-2 py-1 rounded-xl bg-purple-500/10 border border-purple-500/20 text-[9.5px] text-purple-200">
+          <div className="flex items-center gap-1.5">
+            <EyeOff className="w-3 h-3 text-purple-400 shrink-0" />
+            <span><strong>Disappear:</strong> Press <kbd className="px-1 py-0.2 rounded bg-black/40 border border-white/20 font-mono text-white">F8</kbd> or <kbd className="px-1 py-0.2 rounded bg-black/40 border border-white/20 font-mono text-white">Fn</kbd> to hide & pass clicks</span>
+          </div>
+          <span className="text-[8.5px] text-purple-300/60 font-mono shrink-0">Click-Through</span>
         </div>
       </div>
 
@@ -206,11 +609,16 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
 
         <div className="grid grid-cols-3 gap-1.5">
           {[
+            { id: 'beam', name: 'Laser Beam', desc: 'Continuous traveling beam running left to right' },
+            { id: 'bubble', name: 'Floating Bubbles', desc: 'Multiple glowing beads drifting along border' },
+            { id: 'blink', name: 'Blink / Breathe', desc: 'Silky smooth breathing radiant pulse' },
             { id: 'orbit', name: 'Orbit Laser', desc: 'Perimeter circular laser travel' },
             { id: 'pulse', name: 'Breathing Pulse', desc: 'Rhythmic radiant swell & fade' },
             { id: 'wave', name: 'Audio Wave', desc: 'Dual-speed harmonic motion' },
             { id: 'chroma', name: 'Chroma Cycle', desc: '360° rainbow hue rotation' },
             { id: 'strobe', name: 'Cyber Strobe', desc: 'Futuristic digital micro-pulses' },
+            { id: 'supernova', name: 'Supernova', desc: 'Blazing dynamic radiant explosion pulse' },
+            { id: 'twilight_flow', name: 'Twilight Flow', desc: 'Cascading ambient river wave' },
             { id: 'static', name: 'Solid Beam', desc: 'Clean razor-sharp static glow' },
           ].map((mode) => (
             <button
@@ -262,6 +670,10 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
         <div className="grid grid-cols-4 gap-1.5">
           {[
             { id: 'cyan_purple', name: 'Neon Cyber', gradient: 'from-cyan-400 to-purple-600' },
+            { id: 'aurora', name: 'Aurora', gradient: 'from-emerald-400 via-cyan-400 to-indigo-500' },
+            { id: 'cyberpunk', name: 'Cyberpunk', gradient: 'from-pink-500 via-cyan-400 to-yellow-400' },
+            { id: 'cosmic_violet', name: 'Cosmic Violet', gradient: 'from-violet-500 via-fuchsia-400 to-sky-400' },
+            { id: 'solar_fire', name: 'Solar Ember', gradient: 'from-amber-400 via-red-500 to-orange-500' },
             { id: 'emerald', name: 'Matrix Acid', gradient: 'from-emerald-400 to-teal-500' },
             { id: 'rainbow', name: 'Spectrum', gradient: 'from-sky-400 via-purple-500 to-pink-500' },
             { id: 'sunset', name: 'Sunset Glow', gradient: 'from-orange-500 to-rose-500' },
@@ -637,6 +1049,88 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
         </label>
       </div>
 
+      {/* Startup & Behaviour Section */}
+      <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-3">
+        <div className="flex items-center gap-2 font-medium text-white/90">
+          <Power className="w-4 h-4 text-emerald-400" />
+          <span>Startup &amp; Behaviour</span>
+        </div>
+
+        {/* Startup with Windows toggle */}
+        <label className="flex items-center justify-between cursor-pointer">
+          <div className="flex items-center gap-2">
+            <Power className="w-4 h-4 text-emerald-400" />
+            <div>
+              <div className="font-medium text-white/90">Launch at Windows Startup</div>
+              <div className="text-[10px] text-white/50">
+                {startupEnabled
+                  ? '✅ Registered in HKCU\\Run — notch starts automatically on login'
+                  : 'Register INSANE Notch to auto-start when you sign in to Windows'}
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={() => handleToggleStartup(!startupEnabled)}
+            disabled={startupLoading}
+            className={`relative w-10 h-5 rounded-full transition-colors duration-200 focus:outline-none ${
+              startupEnabled ? 'bg-emerald-500' : 'bg-white/20'
+            } ${startupLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                startupEnabled ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </label>
+
+        {/* Auto-collapse delay slider */}
+        <div className="pt-2 border-t border-white/5">
+          <div className="flex justify-between text-[11px] mb-1">
+            <span className="text-white/70 font-medium flex items-center gap-1.5">
+              <Timer className="w-3.5 h-3.5 text-sky-400" />
+              Auto-Collapse Delay (after cursor leaves)
+            </span>
+            <span className="font-mono text-sky-400 font-semibold">{settings.auto_collapse_ms}ms</span>
+          </div>
+          <input
+            type="range"
+            min="50"
+            max="1000"
+            step="50"
+            value={settings.auto_collapse_ms}
+            onChange={(e) => onUpdateSettings({ auto_collapse_ms: Number(e.target.value) })}
+            className="w-full accent-sky-400 cursor-pointer"
+          />
+          <div className="flex justify-between text-[9px] text-white/40 mt-0.5">
+            <span>50ms (Instant)</span>
+            <span>100ms (Default)</span>
+            <span>1000ms (Relaxed)</span>
+          </div>
+        </div>
+
+        {/* Quit Application Button */}
+        <div className="pt-2.5 border-t border-white/10 flex items-center justify-between">
+          <div>
+            <div className="font-medium text-white/90 text-xs">Terminate &amp; Exit INSANE Notch</div>
+            <div className="text-[10px] text-white/50">Stop all background services and close notch completely</div>
+          </div>
+          <button
+            onClick={async () => {
+              if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+                const { invoke } = await import('@tauri-apps/api/core');
+                await invoke('terminate_app');
+              }
+            }}
+            className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-300 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
+            title="Terminate application process immediately"
+          >
+            <Power className="w-3.5 h-3.5" />
+            <span>Quit Notch</span>
+          </button>
+        </div>
+      </div>
+
       {/* Notification Animation Tester */}
       <div className="bg-white/5 rounded-2xl p-3 border border-white/10 space-y-2.5">
         <div className="flex items-center justify-between">
@@ -697,6 +1191,45 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
             <div className="truncate">
               <div className="font-semibold text-[11px]">Battery Alert</div>
               <div className="text-[9px] text-white/50 truncate">Low battery 15%</div>
+            </div>
+          </button>
+
+          <button
+            onClick={() => handleTestNotification('microphone', 'Microphone Active', 'Google Chrome is actively accessing your microphone.')}
+            className={`p-2 rounded-xl border text-left transition flex items-center gap-2 ${
+              notifSent === 'microphone' ? 'bg-amber-500/30 border-amber-400 text-white' : 'bg-black/30 border-white/10 hover:border-white/20 text-white/80'
+            }`}
+          >
+            <Mic className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="truncate">
+              <div className="font-semibold text-[11px]">Microphone Active</div>
+              <div className="text-[9px] text-white/50 truncate">Chrome recording audio...</div>
+            </div>
+          </button>
+
+          <button
+            onClick={() => handleTestNotification('camera', 'Webcam Active', 'Windows Camera / Zoom is currently accessing video stream.')}
+            className={`p-2 rounded-xl border text-left transition flex items-center gap-2 ${
+              notifSent === 'camera' ? 'bg-emerald-500/30 border-emerald-400 text-white' : 'bg-black/30 border-white/10 hover:border-white/20 text-white/80'
+            }`}
+          >
+            <Camera className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="truncate">
+              <div className="font-semibold text-[11px]">Webcam Active</div>
+              <div className="text-[9px] text-white/50 truncate">Video stream active...</div>
+            </div>
+          </button>
+
+          <button
+            onClick={() => handleTestNotification('location', 'Location Accessed', 'Windows Maps is accessing your precise GPS coordinates.')}
+            className={`p-2 rounded-xl border text-left transition flex items-center gap-2 ${
+              notifSent === 'location' ? 'bg-indigo-500/30 border-indigo-400 text-white' : 'bg-black/30 border-white/10 hover:border-white/20 text-white/80'
+            }`}
+          >
+            <MapPin className="w-4 h-4 text-indigo-400 shrink-0" />
+            <div className="truncate">
+              <div className="font-semibold text-[11px]">Location Accessed</div>
+              <div className="text-[9px] text-white/50 truncate">GPS coordinates lookup...</div>
             </div>
           </button>
         </div>

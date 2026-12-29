@@ -27,6 +27,39 @@ impl AiService {
         }
     }
 
+    /// Check if local AI daemon is active on localhost:11434
+    pub fn is_local_ai_running(&self) -> bool {
+        use std::net::{SocketAddr, TcpStream};
+        use std::time::Duration;
+
+        if let Ok(addr) = "127.0.0.1:11434".parse::<SocketAddr>() {
+            TcpStream::connect_timeout(&addr, Duration::from_millis(150)).is_ok()
+        } else {
+            false
+        }
+    }
+
+    /// Explicitly start local AI only when user triggers it from the AI tab
+    pub fn start_local_ai(&self) -> Result<bool, String> {
+        if self.is_local_ai_running() {
+            return Ok(true);
+        }
+
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+            let _ = std::process::Command::new("ollama")
+                .arg("serve")
+                .creation_flags(CREATE_NO_WINDOW)
+                .spawn()
+                .map_err(|e| format!("Could not start Ollama: {}", e))?;
+        }
+
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        Ok(self.is_local_ai_running())
+    }
+
     pub fn get_config(&self) -> AiConfig {
         self.config.lock().unwrap().clone()
     }

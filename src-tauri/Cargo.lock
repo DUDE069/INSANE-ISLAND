@@ -3171,8 +3171,10 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-opener",
  "tauri-plugin-shell",
+ "tokio",
  "window-vibrancy 0.5.3",
  "windows 0.58.0",
+ "windows-core 0.58.0",
 ]
 
 [[package]]

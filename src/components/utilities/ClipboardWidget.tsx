@@ -143,7 +143,12 @@ export const ClipboardWidget: FC<ClipboardWidgetProps> = () => {
           items.map((item) => (
             <div
               key={item.id}
-              className={`p-2.5 rounded-xl border transition-all flex items-start justify-between gap-2.5 group ${
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', item.content);
+                e.dataTransfer.effectAllowed = 'copy';
+              }}
+              className={`p-2.5 rounded-xl border transition-all flex items-start justify-between gap-2.5 group cursor-grab active:cursor-grabbing ${
                 item.is_pinned
                   ? 'bg-amber-500/10 border-amber-500/30'
                   : 'bg-white/5 border-white/5 hover:border-white/15 hover:bg-white/10'

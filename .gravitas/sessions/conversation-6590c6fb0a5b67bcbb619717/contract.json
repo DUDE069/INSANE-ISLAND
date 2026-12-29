@@ -1,0 +1,1 @@
+{"mode":"implement","objective":"Fix Dynamic Island","acceptance_criteria":[{"id":"AC1","statement":"Fix notifications, focus, clock, battery, debounce, FN, fullscreen, preview, hwmon"}],"allowed_write_scope":["src/","src-tauri/","package.json","index.html","vite.config.ts"]}

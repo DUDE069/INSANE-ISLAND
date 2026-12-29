@@ -1,10 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="overflow: hidden !important; background: transparent !important; margin: 0; padding: 0;">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>REA Notch</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>INSANE Notch</title>
+    <style>
+      *, *::before, *::after {
+        box-sizing: border-box !important;
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+      }
+      *::-webkit-scrollbar, ::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
+      html, body {
+        overflow: hidden !important;
+        overflow-x: hidden !important;
+        overflow-y: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        background: transparent !important;
+        background-color: transparent !important;
+      }
+      #root {
+        overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        background: transparent !important;
+        background-color: transparent !important;
+      }
+    </style>
+    <script>
+      window.addEventListener('error', function(e) {
+        console.error('JS ERROR:', e.message, e.filename, e.lineno);
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        console.error('PROMISE ERR:', e.reason);
+      });
+    </script>
   </head>
   <body class="bg-transparent select-none overflow-hidden m-0 p-0 antialiased font-sans">
     <div id="root"></div>

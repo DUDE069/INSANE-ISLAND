@@ -75,8 +75,8 @@ pub fn is_foreground_fullscreen(our_raw_hwnd: isize) -> bool {
         GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetAncestor, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowLongW,
-        GetWindowRect, GA_ROOT, GWL_STYLE, WS_CAPTION,
+        GetAncestor, GetDesktopWindow, GetForegroundWindow, GetShellWindow,
+        GetWindowRect, GetClassNameW, GA_ROOT,
     };
 
     unsafe {
@@ -103,12 +103,19 @@ pub fn is_foreground_fullscreen(our_raw_hwnd: isize) -> bool {
             return false;
         }
 
-        // Maximized windows (Chrome, VSCode, File Explorer) have WS_CAPTION.
-        // True fullscreen video/games (YouTube full screen, VLC, Netflix, Zoom, F11) have NO WS_CAPTION.
-        let style = GetWindowLongW(target_hwnd, GWL_STYLE) as u32;
-        let has_caption = (style & WS_CAPTION.0) == WS_CAPTION.0;
-        if has_caption {
-            return false;
+        // Filter out Windows shell, taskbar, desktop, and TextInputHost (Windows 11 Input Experience)
+        let mut class_buf = [0u16; 256];
+        let class_len = GetClassNameW(target_hwnd, &mut class_buf);
+        if class_len > 0 {
+            let class_str = String::from_utf16_lossy(&class_buf[..class_len as usize]);
+            if class_str == "Progman"
+                || class_str == "WorkerW"
+                || class_str == "Shell_TrayWnd"
+                || class_str == "Shell_SecondaryTrayWnd"
+                || class_str == "Windows.UI.Core.CoreWindow"
+            {
+                return false;
+            }
         }
 
         let mut fg_rect = RECT::default();
@@ -128,12 +135,17 @@ pub fn is_foreground_fullscreen(our_raw_hwnd: isize) -> bool {
 
         if GetMonitorInfoW(h_monitor, &mut mi).as_bool() {
             let mon = mi.rcMonitor;
-            let covers = fg_rect.left <= mon.left + 2
+            // Covers the entire physical monitor (including over the taskbar)
+            let covers_full_screen = fg_rect.left <= mon.left + 2
                 && fg_rect.top <= mon.top + 2
                 && fg_rect.right >= mon.right - 2
                 && fg_rect.bottom >= mon.bottom - 2;
 
-            return covers;
+            // Maximized windows only reach rcWork (stopped by taskbar), whereas fullscreen video/games cover rcMonitor
+            if covers_full_screen {
+                // If rcWork has a taskbar and fg_rect extends over it, or if it covers the whole screen
+                return true;
+            }
         }
 
         false

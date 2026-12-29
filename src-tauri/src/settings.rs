@@ -130,7 +130,7 @@ impl Default for AppSettings {
             notch_height: 32,
             border_radius: 16,
             offset_y: 0,
-            fullscreen_autohide: true,
+            fullscreen_autohide: false,
             global_shortcut: "Ctrl+Shift+Space".to_string(),
             auto_collapse_ms: 100,
             minimal_resource_mode: false,
@@ -208,7 +208,7 @@ mod tests {
         assert_eq!(settings.notch_width, 220);
         assert_eq!(settings.notch_height, 32);
         assert_eq!(settings.border_radius, 16);
-        assert!(settings.fullscreen_autohide);
+        assert_eq!(settings.fullscreen_autohide, false);
     }
 
     #[test]
